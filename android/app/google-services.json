@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "790175186969",
+    "project_id": "fan-app-cuencajrs",
+    "storage_bucket": "fan-app-cuencajrs.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:790175186969:android:12e06f80763e90fb312a88",
+        "android_client_info": {
+          "package_name": "com.magdata.fanApp.cuencajrs"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "790175186969-doetkg9e0a94p0il9kjqq9akii5e0qr3.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAVrSvPjYHiRF-ps4KliVkX9zT8lhC19hI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "790175186969-doetkg9e0a94p0il9kjqq9akii5e0qr3.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "790175186969-4b5muc1ua9d4s49c2npcas286rmg5i43.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.magdata.fanApp.cuencajrs"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
