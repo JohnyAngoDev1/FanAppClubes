@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:fan_app_base/helpers/hex_color.dart';
 import 'package:fan_app_base/helpers/navigator_key.dart';
@@ -9,6 +8,7 @@ import 'package:fan_app_base/src/data/api/devices/devices_api_service.dart';
 import 'package:fan_app_base/src/data/api/users/users_api_service.dart';
 import 'package:fan_app_base/src/data/cache/shared_preferences_manager.dart';
 import 'package:fan_app_base/src/domain/models/device.dart';
+import 'package:fan_app_base/src/presentation/providers/company/company_provider.dart';
 import 'package:fan_app_base/src/presentation/providers/profile/profile_provider.dart';
 import 'package:fan_app_base/src/presentation/providers/tickets/tickets_provider.dart';
 import 'package:fan_app_base/src/presentation/ui/login/screens/forgot_password_screen.dart';
@@ -66,6 +66,7 @@ class LoginViewState extends ConsumerState<LoginView> {
   @override
   Widget build(BuildContext context) {
     final responsive = Responsive(context);
+    final cs = Theme.of(context).colorScheme;
     return Scaffold(
       backgroundColor: AppTheme.lightModeBackground,
       appBar: AppBar(backgroundColor: AppTheme.lightModeBackground),
@@ -200,12 +201,12 @@ class LoginViewState extends ConsumerState<LoginView> {
                     SizedBox(height: responsive.hp(20)),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.lightModeBlue,
+                        backgroundColor: cs.primary,
                         padding: EdgeInsets.symmetric(
                           horizontal: responsive.wp(30),
                           vertical: responsive.hp(10),
                         ),
-                        disabledBackgroundColor: AppTheme.lightModeBlue,
+                        disabledBackgroundColor: AppTheme.lightModeGrey2,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(
                             responsive.wp(20),
@@ -219,9 +220,11 @@ class LoginViewState extends ConsumerState<LoginView> {
                                   _isOperationInProgress = true;
                                 });
                                 try {
+                                  final empresa = ref.read(companyIdProvider);
                                   final result = await UsersApiService.login({
                                     "email": _emailController.text.trim(),
                                     "password": _passwordController.text,
+                                    "empresa": empresa,
                                   }, "es");
                                   if (result['response'] ?? false) {
                                     await onLoginSuccess(result);
@@ -444,8 +447,10 @@ class LoginViewState extends ConsumerState<LoginView> {
       final User? user = userCredential.user;
 
       if (user != null) {
+        final empresa = ref.read(companyIdProvider);
         final loginResult = await UsersApiService.login({
           "apple_id": user.uid,
+          "empresa": empresa,
         }, "es");
 
         if (loginResult["response"] ?? false) {
@@ -460,6 +465,7 @@ class LoginViewState extends ConsumerState<LoginView> {
           } else {
             final personaResult = await UsersApiService.getPersonaByEmail(
               user.providerData[0].email!,
+              empresa,
             );
 
             if ((personaResult["response"] ?? false) &&
@@ -477,8 +483,10 @@ class LoginViewState extends ConsumerState<LoginView> {
               );
 
               if (userResult["response"] ?? false) {
+                final empresa = ref.read(companyIdProvider);
                 final loginResult = await UsersApiService.login({
                   "apple_id": user.uid,
+                  "empresa": empresa,
                 }, "es");
 
                 if (loginResult["response"] ?? false) {
@@ -619,8 +627,10 @@ class LoginViewState extends ConsumerState<LoginView> {
 
       // 5️⃣ Your backend login logic (unchanged from your original)
       if (user != null) {
+        final empresa = ref.read(companyIdProvider);
         final loginResult = await UsersApiService.login({
           "google_id": user.uid,
+          "empresa": empresa,
         }, "es");
 
         if (loginResult["response"] ?? false) {
@@ -635,6 +645,7 @@ class LoginViewState extends ConsumerState<LoginView> {
           } else {
             final personaResult = await UsersApiService.getPersonaByEmail(
               user.providerData[0].email!,
+              empresa,
             );
 
             if ((personaResult["response"] ?? false) &&
@@ -654,8 +665,10 @@ class LoginViewState extends ConsumerState<LoginView> {
               );
 
               if (userResult["response"] ?? false) {
+                final empresa = ref.read(companyIdProvider);
                 final loginResult = await UsersApiService.login({
                   "google_id": user.uid,
+                  "empresa": empresa,
                 }, "es");
 
                 if (loginResult["response"] ?? false) {
@@ -716,133 +729,6 @@ class LoginViewState extends ConsumerState<LoginView> {
       });
     }
   }
-
-  // Future<void> _signInWithGoogle() async {
-  //   setState(() {
-  //     _isOperationInProgress = true;
-  //   });
-
-  //   final navigatorState = Navigator.of(context);
-
-  //   try {
-  //     final GoogleSignInAccount? googleUser = await GoogleSignIn().signIn();
-
-  //     if (googleUser == null) {
-  //       setState(() {
-  //         _isOperationInProgress = false;
-  //       });
-  //       return;
-  //     }
-
-  //     final GoogleSignInAuthentication googleAuth =
-  //         await googleUser.authentication;
-  //     final AuthCredential credential = GoogleAuthProvider.credential(
-  //       accessToken: googleAuth.accessToken,
-  //       idToken: googleAuth.idToken,
-  //     );
-
-  //     final UserCredential userCredential = await FirebaseAuth.instance
-  //         .signInWithCredential(credential);
-  //     final User? user = userCredential.user;
-
-  //     if (user != null) {
-  //       final loginResult = await UserService.login({
-  //         "google_id": user.uid,
-  //       }, "es");
-
-  //       if (loginResult["response"] ?? false) {
-  //         await onLoginSuccess(loginResult);
-  //       } else {
-  //         if (user.providerData[0].email == null) {
-  //           GlobalNavigator.showBasicAlert(
-  //             "Inicio de sesión con Google",
-  //             "El usuario no tiene un correo electrónico asociado, asocie un correo o brinde los permisos necesarios para la operación.",
-  //             "Ok",
-  //           );
-  //         } else {
-  //           final personaResult = await UserService.getPersonaByEmail(
-  //             user.providerData[0].email!,
-  //           );
-
-  //           if ((personaResult["response"] ?? false) &&
-  //               (personaResult["data"] ?? []).isNotEmpty) {
-  //             final data = personaResult["data"];
-  //             final userId = data[0]["_id"];
-  //             final userData = {
-  //               "google_id": user.uid,
-  //               "foto": user.photoURL ?? user.providerData[0].photoURL ?? "",
-  //               "_id": userId,
-  //             };
-
-  //             final userResult = await UserService.updateUser(
-  //               userData,
-  //               lang: "es",
-  //               needsCustomToken: true,
-  //             );
-
-  //             if (userResult["response"] ?? false) {
-  //               final loginResult = await UserService.login({
-  //                 "google_id": user.uid,
-  //               }, "es");
-
-  //               if (loginResult["response"] ?? false) {
-  //                 await onLoginSuccess(loginResult);
-  //               } else {
-  //                 GlobalNavigator.showBasicAlert(
-  //                   "Inicio de sesión con Google",
-  //                   loginResult["message"],
-  //                   "Ok",
-  //                 );
-  //               }
-  //             } else {
-  //               GlobalNavigator.showBasicAlert(
-  //                 "Inicio de sesión con Google",
-  //                 userResult["message"],
-  //                 "Ok",
-  //               );
-  //             }
-  //           } else {
-  //             final displayName = user.providerData[0].displayName;
-  //             String? userName;
-  //             String? userLastName;
-  //             if (displayName != null) {
-  //               userName = displayName.split(' ')[0];
-  //               userLastName = displayName.split(' ')[1];
-  //             }
-
-  //             final Map<String, dynamic> userData = {
-  //               "userEmail": user.providerData[0].email!,
-  //               "userName": userName,
-  //               "userLastName": userLastName,
-  //               "userPhotoUrl":
-  //                   user.photoURL ?? user.providerData[0].photoURL ?? "",
-  //               "googleId": user.uid,
-  //             };
-
-  //             navigatorState.push(
-  //               MaterialPageRoute(
-  //                 builder: (context) => RegisterScreen(userData: userData),
-  //               ),
-  //             );
-  //           }
-  //         }
-  //         setState(() {
-  //           _isOperationInProgress = false;
-  //         });
-  //       }
-  //     }
-  //   } catch (e) {
-  //     GlobalNavigator.showBasicAlert(
-  //       "Inicio de sesión con Google",
-  //       e.toString(),
-  //       "Ok",
-  //     );
-  //   } finally {
-  //     setState(() {
-  //       _isOperationInProgress = false;
-  //     });
-  //   }
-  // }
 
   Future<void> onLoginSuccess(Map<String, dynamic> result) async {
     final userData = result["data"];

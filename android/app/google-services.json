@@ -14,6 +14,30 @@
       },
       "oauth_client": [
         {
+          "client_id": "790175186969-7rmojnd7mc74a6vg99bk2iefekapph1k.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.magdata.fanApp.cuencajrs",
+            "certificate_hash": "9c4ad56b4249559c142efa755812776e5934c368"
+          }
+        },
+        {
+          "client_id": "790175186969-bdleaoknbjm1d3mpc5ffalsb3dooskvk.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.magdata.fanApp.cuencajrs",
+            "certificate_hash": "971b1ad7c1c85247448edfb462a47801950b0e81"
+          }
+        },
+        {
+          "client_id": "790175186969-u01q4mnmo8um049nablfqdkdcnbi2qcn.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.magdata.fanApp.cuencajrs",
+            "certificate_hash": "242c3be1bcc66e40e0db5ecdfe28c166795a2bbd"
+          }
+        },
+        {
           "client_id": "790175186969-doetkg9e0a94p0il9kjqq9akii5e0qr3.apps.googleusercontent.com",
           "client_type": 3
         }

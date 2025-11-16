@@ -32,6 +32,7 @@ class ProfileViewState extends ConsumerState<ProfileView> {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     final size = MediaQuery.of(context).size;
     final sponsorsAsync = ref.watch(sponsorsProvider);
     final companySubscriptionsEnabled = ref.watch(
@@ -201,13 +202,12 @@ class ProfileViewState extends ConsumerState<ProfileView> {
                         ? companySubscriptionsEnabled
                               ? ElevatedButton.icon(
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppTheme.lightModeBlue,
+                                    backgroundColor: cs.primary,
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 30,
                                       vertical: 10,
                                     ),
-                                    disabledBackgroundColor:
-                                        AppTheme.lightModeBlue,
+                                    disabledBackgroundColor: cs.primary,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(20),
                                     ),

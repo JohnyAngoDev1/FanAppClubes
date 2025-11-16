@@ -9,6 +9,7 @@ import 'package:fan_app_base/src/domain/models/user.dart';
 import 'package:fan_app_base/src/presentation/providers/profile/profile_provider.dart';
 import 'package:fan_app_base/src/presentation/ui/images/full_screen_url_image.dart';
 import 'package:fan_app_base/src/presentation/ui/login/views/login_view.dart';
+import 'package:fan_app_base/src/presentation/ui/profile/account_deletion_screen.dart';
 import 'package:fan_app_base/src/presentation/widgets/global_widgets.dart';
 import 'package:fan_app_base/src/presentation/widgets/predefined_image.dart';
 import 'package:fan_app_base/theme/app_theme.dart';
@@ -19,6 +20,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_intl_phone_field/country_picker_dialog.dart';
 import 'package:flutter_intl_phone_field/flutter_intl_phone_field.dart';
+import 'package:flutter_platform_widgets/flutter_platform_widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:icons_plus/icons_plus.dart';
 import 'package:share_plus/share_plus.dart';
@@ -685,6 +687,39 @@ class UserDataScreenState extends ConsumerState<UserDataScreen> {
                       ),
                     ),
                     const SizedBox(height: 10),
+                    SizedBox(
+                      height: 50,
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.red.shade100,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 30,
+                            vertical: 10,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                        ),
+                        onPressed: () async {
+                          Navigator.of(context).push(
+                            platformPageRoute(
+                              context: context,
+                              builder: (_) => const AccountDeletionScreen(),
+                            ),
+                          );
+                        },
+                        icon: const Icon(
+                          Icons.no_accounts_outlined,
+                          color: Colors.red,
+                        ),
+                        label: Text(
+                          "Eliminar mi cuenta",
+                          style: robotoStyle(600, 14, color: Colors.red),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 15),
                   ],
                 ),
               ),

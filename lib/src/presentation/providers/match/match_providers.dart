@@ -10,8 +10,7 @@ final matchesProvider = FutureProvider.autoDispose((ref) async {
   List<match.Match> matches = [];
   if (result["response"] ?? false) {
     matches = match.parseMatches(jsonEncode(result));
-    // matches.add(match.Match.returnMockMatch()); //? Testing purposes
-    // sort matches by date from newest to oldest
+
     matches.sort((a, b) => b.date.compareTo(a.date));
 
     ref.read(companyIdProvider.notifier).state = matches.isNotEmpty

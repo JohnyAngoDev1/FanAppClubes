@@ -92,6 +92,7 @@ class MatchCardState extends ConsumerState<MatchCard> {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     final size = MediaQuery.sizeOf(context);
     final ticketsProvider = ref.watch(ticketFilterProvider(_ticketFilter));
     final responsive = Responsive(context);
@@ -133,14 +134,14 @@ class MatchCardState extends ConsumerState<MatchCard> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      _matchPurchasedTickets(ticketsProvider),
+                      _matchPurchasedTickets(ticketsProvider, cs),
 
                       if (canBuyTickets)
                         SizedBox(
                           width: size.width * 0.4,
                           child: ElevatedButton.icon(
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: hexOrRGBToColor("#455E91"),
+                              backgroundColor: cs.primary,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(20),
                               ),
@@ -500,6 +501,7 @@ class MatchCardState extends ConsumerState<MatchCard> {
 
   Widget _matchPurchasedTickets(
     AsyncValue<List<TicketEntry>?> ticketsProvider,
+    ColorScheme cs,
   ) {
     return ticketsProvider.when(
       data: (tickets) {
@@ -510,7 +512,7 @@ class MatchCardState extends ConsumerState<MatchCard> {
               width: MediaQuery.sizeOf(context).width * 0.4,
               child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: hexOrRGBToColor("#DFE1F9"),
+                  backgroundColor: cs.secondary,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20),
                   ),

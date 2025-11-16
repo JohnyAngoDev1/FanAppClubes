@@ -910,10 +910,11 @@ class RegisterScreenState extends ConsumerState<RegisterScreen> {
           },
           boolFields: {"hasLoggedIn": true, "isLoggedIn": true},
         );
-
+        final empresa = ref.read(companyIdProvider);
         final Map<String, dynamic> loginData = {
           "email": _emailController.text.trim(),
           "password": _passwordController.text.trim(),
+          "empresa": empresa,
         };
 
         if (widget.userData == null) {

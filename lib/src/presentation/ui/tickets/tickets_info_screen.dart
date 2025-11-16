@@ -74,6 +74,7 @@ class TicketsInfoScreenState extends ConsumerState<TicketsInfoScreen> {
     int currentValue,
     int index,
     mtc.Ticket ticket,
+    ColorScheme cs,
   ) async {
     setState(() {
       selectedAttendee = null;
@@ -157,7 +158,7 @@ class TicketsInfoScreenState extends ConsumerState<TicketsInfoScreen> {
                             margin: const EdgeInsets.only(top: 10),
                             decoration: BoxDecoration(
                               color: selectedAttendee == attendee
-                                  ? AppTheme.lightModeTileActiveBlue
+                                  ? cs.secondary
                                   : Colors.transparent,
                               borderRadius: BorderRadius.circular(30),
                             ),
@@ -203,7 +204,7 @@ class TicketsInfoScreenState extends ConsumerState<TicketsInfoScreen> {
                       width: size.width,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.lightModeBlue,
+                          backgroundColor: cs.primary,
                           disabledBackgroundColor: AppTheme.lightModeGrey2,
                         ),
                         onPressed: selectedAttendee != null
@@ -286,6 +287,7 @@ class TicketsInfoScreenState extends ConsumerState<TicketsInfoScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     final size = MediaQuery.sizeOf(context);
 
     return Scaffold(
@@ -488,6 +490,7 @@ class TicketsInfoScreenState extends ConsumerState<TicketsInfoScreen> {
                                               currentValue,
                                               index,
                                               ticket,
+                                              cs,
                                             );
                                           }
                                         },
@@ -514,12 +517,12 @@ class TicketsInfoScreenState extends ConsumerState<TicketsInfoScreen> {
                       height: 50,
                       child: ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.lightModeBlue,
+                          backgroundColor: cs.primary,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 30,
                             vertical: 13,
                           ),
-                          disabledBackgroundColor: AppTheme.lightModeBlue,
+                          disabledBackgroundColor: cs.primary,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(20),
                           ),
@@ -557,15 +560,11 @@ class TicketsInfoScreenState extends ConsumerState<TicketsInfoScreen> {
                         },
                         icon: Icon(
                           Icons.account_balance_wallet_outlined,
-                          color: AppTheme.lightModeBackground,
+                          color: cs.surface,
                         ),
                         label: Text(
                           'Ir a pagar',
-                          style: robotoStyle(
-                            600,
-                            15,
-                            color: AppTheme.lightModeBackground,
-                          ),
+                          style: robotoStyle(600, 15, color: cs.surface),
                         ),
                       ),
                     ),

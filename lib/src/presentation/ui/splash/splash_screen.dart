@@ -1,26 +1,28 @@
-import 'package:fan_app_base/extensions/responsive_extensions.dart';
 import 'package:fan_app_base/helpers/navigator_key.dart';
+import 'package:fan_app_base/src/presentation/providers/splash/splash_image_provider.dart';
+import 'package:fan_app_base/src/presentation/widgets/global_widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-class SplashScreen extends StatefulWidget {
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
   static const name = '/splash';
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> {
+class _SplashScreenState extends ConsumerState<SplashScreen> {
   bool _showImage = false;
 
   @override
   void initState() {
     super.initState();
     _startAnimation();
-    var d = const Duration(seconds: 3);
+    var d = const Duration(seconds: 4);
     Future.delayed(d, () async {
       final prefs = await SharedPreferences.getInstance();
       prefs.setBool('hasSplashed', true);
@@ -43,7 +45,8 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.sizeOf(context);
+    final url = ref.watch(splashImageUrlProvider);
+    final cs = Theme.of(context).colorScheme;
 
     return PopScope(
       canPop: false,
@@ -51,27 +54,45 @@ class _SplashScreenState extends State<SplashScreen> {
         if (didPop) return;
       },
       child: Scaffold(
-        body: Container(
-          width: size.width,
-          height: size.height,
-          decoration: const BoxDecoration(
-            image: DecorationImage(
-              image: AssetImage('assets/images/splash_background.jpg'),
-              fit: BoxFit.cover,
-            ),
-          ),
-          child: Center(
-            child: AnimatedOpacity(
-              duration: Duration(milliseconds: 1700),
-              opacity: _showImage ? 1.0 : 0.0,
-              child: Image.asset(
-                'assets/images/team_logo.png',
-                width: context.wp(253),
-                height: context.hp(253),
-                fit: BoxFit.contain,
+        body: Stack(
+          children: [
+            // 2) Full-bleed remote image (cover keeps aspect, no letterboxing)
+            if (url != null && url.isNotEmpty)
+              Positioned.fill(
+                child: AnimatedOpacity(
+                  opacity: _showImage ? 1 : 0,
+                  duration: const Duration(milliseconds: 350),
+                  child: Image.network(
+                    url,
+                    fit: BoxFit
+                        .cover, // <— cover the entire screen without white bands
+                    // Optional: show a quick spinner until first bytes arrive
+                    loadingBuilder: (ctx, child, progress) {
+                      if (progress == null) return child;
+                      return Container(
+                        alignment: Alignment.center,
+                        color: cs.surface, // avoid flicker
+                        child: GlobalWidgets.circularProgressIndicator(
+                          color: cs.primary,
+                        ),
+                      );
+                    },
+                    errorBuilder: (ctx, err, stack) => Container(
+                      alignment: Alignment.center,
+                      color: cs.surface,
+                      child: GlobalWidgets.circularProgressIndicator(
+                        color: cs.primary,
+                      ),
+                    ),
+                  ),
+                ),
+              )
+            else
+              // 3) Fallback: full-bleed spinner (no white bars)
+              Positioned.fill(
+                child: Center(child: GlobalWidgets.circularProgressIndicator()),
               ),
-            ),
-          ),
+          ],
         ),
       ),
     );

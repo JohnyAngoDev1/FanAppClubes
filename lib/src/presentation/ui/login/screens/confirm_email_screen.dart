@@ -242,7 +242,10 @@ class ConfirmEmailScreenState extends ConsumerState<ConfirmEmailScreen> {
                                 color: AppTheme.lightModeBackground,
                               ),
                             )
-                          : GlobalWidgets.circularProgressIndicator(radius: 10),
+                          : GlobalWidgets.circularProgressIndicator(
+                              radius: 10,
+                              color: AppTheme.lightModeBackground,
+                            ),
                     ),
                   ],
                 ),

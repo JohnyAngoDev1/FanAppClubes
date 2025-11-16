@@ -43,7 +43,7 @@
 
 
     <application
-        android:label="CFCuencaJrs"
+        android:label="Cuenca Jrs"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

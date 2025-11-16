@@ -74,8 +74,8 @@ class HomeScreenState extends ConsumerState<HomeScreen> {
     });
 
     final responsive = Responsive(context);
+    final cs = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: AppTheme.lightModeBackground,
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: currentIndex,
         selectedItemColor: Colors.grey.shade900,
@@ -99,9 +99,7 @@ class HomeScreenState extends ConsumerState<HomeScreen> {
                 vertical: context.hp(5),
               ),
               decoration: BoxDecoration(
-                color: currentIndex == 0
-                    ? AppTheme.lightModeLightBlue
-                    : Colors.transparent,
+                color: currentIndex == 0 ? cs.secondary : Colors.transparent,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Icon(Icons.calendar_month_outlined),
@@ -115,9 +113,7 @@ class HomeScreenState extends ConsumerState<HomeScreen> {
                 vertical: context.hp(5),
               ),
               decoration: BoxDecoration(
-                color: currentIndex == 1
-                    ? AppTheme.lightModeLightBlue
-                    : Colors.transparent,
+                color: currentIndex == 1 ? cs.secondary : Colors.transparent,
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Icon(Icons.sports_soccer_rounded),
@@ -132,19 +128,10 @@ class HomeScreenState extends ConsumerState<HomeScreen> {
                 vertical: context.hp(5),
               ),
               decoration: BoxDecoration(
-                color: currentIndex == 2
-                    ? AppTheme.lightModeLightBlue
-                    : Colors.transparent,
+                color: currentIndex == 2 ? cs.secondary : Colors.transparent,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: Badge(
-                isLabelVisible: isProfileViewUnseen,
-                label: const Text(
-                  'New',
-                  style: TextStyle(fontWeight: FontWeight.bold),
-                ),
-                child: Icon(FontAwesome.id_card),
-              ),
+              child: Icon(FontAwesome.id_card),
             ),
             label: 'Perfil',
           ),

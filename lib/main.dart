@@ -299,7 +299,7 @@ class MyAppState extends ConsumerState<MyApp> with WidgetsBindingObserver {
     return MaterialApp.router(
       routerConfig: !needsUpdate ? appRouter : updateRouter,
       debugShowCheckedModeBanner: false,
-      title: 'SDQuito',
+      title: 'Cuenca Jrs',
       theme: light,
       darkTheme: dark,
       themeMode: mode,

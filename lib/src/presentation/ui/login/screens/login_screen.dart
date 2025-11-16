@@ -30,6 +30,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:icons_plus/icons_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
+import '../../../providers/company/company_provider.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -64,6 +65,7 @@ class LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
     final responsive = Responsive(context);
     return Scaffold(
       backgroundColor: AppTheme.lightModeBackground,
@@ -199,12 +201,12 @@ class LoginScreenState extends ConsumerState<LoginScreen> {
                     SizedBox(height: responsive.hp(20)),
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.lightModeBlue,
+                        backgroundColor: cs.primary,
                         padding: EdgeInsets.symmetric(
                           horizontal: responsive.wp(30),
                           vertical: responsive.hp(10),
                         ),
-                        disabledBackgroundColor: AppTheme.lightModeBlue,
+                        disabledBackgroundColor: AppTheme.lightModeGrey2,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(
                             responsive.wp(20),
@@ -217,10 +219,12 @@ class LoginScreenState extends ConsumerState<LoginScreen> {
                                 setState(() {
                                   _isOperationInProgress = true;
                                 });
+                                final empresa = ref.read(companyIdProvider);
                                 try {
                                   final result = await UsersApiService.login({
                                     "email": _emailController.text.trim(),
                                     "password": _passwordController.text,
+                                    "empresa": empresa,
                                   }, "es");
                                   if (result['response'] ?? false) {
                                     await onLoginSuccess(result);
@@ -289,7 +293,7 @@ class LoginScreenState extends ConsumerState<LoginScreen> {
                     SizedBox(height: responsive.hp(10)),
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.lightModeButtonsSecondary,
+                        backgroundColor: cs.secondary,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 30,
                           vertical: 10,
@@ -313,8 +317,7 @@ class LoginScreenState extends ConsumerState<LoginScreen> {
                               const SizedBox(height: 5),
                               ElevatedButton.icon(
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor:
-                                      AppTheme.lightModeButtonsSecondary,
+                                  backgroundColor: cs.secondary,
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 30,
                                     vertical: 10,
@@ -338,7 +341,7 @@ class LoginScreenState extends ConsumerState<LoginScreen> {
                     const SizedBox(height: 5),
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.lightModeButtonsSecondary,
+                        backgroundColor: cs.secondary,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 30,
                           vertical: 10,
@@ -443,8 +446,10 @@ class LoginScreenState extends ConsumerState<LoginScreen> {
       final User? user = userCredential.user;
 
       if (user != null) {
+        final empresa = ref.read(companyIdProvider);
         final loginResult = await UsersApiService.login({
           "apple_id": user.uid,
+          "empresa": empresa,
         }, "es");
 
         if (loginResult["response"] ?? false) {
@@ -459,6 +464,7 @@ class LoginScreenState extends ConsumerState<LoginScreen> {
           } else {
             final personaResult = await UsersApiService.getPersonaByEmail(
               user.providerData[0].email!,
+              empresa,
             );
 
             if ((personaResult["response"] ?? false) &&
@@ -476,8 +482,10 @@ class LoginScreenState extends ConsumerState<LoginScreen> {
               );
 
               if (userResult["response"] ?? false) {
+                final empresa = ref.read(companyIdProvider);
                 final loginResult = await UsersApiService.login({
                   "apple_id": user.uid,
+                  "empresa": empresa,
                 }, "es");
 
                 if (loginResult["response"] ?? false) {
@@ -618,8 +626,10 @@ class LoginScreenState extends ConsumerState<LoginScreen> {
 
       // 5️⃣ Your backend login logic (unchanged from your original)
       if (user != null) {
+        final empresa = ref.read(companyIdProvider);
         final loginResult = await UsersApiService.login({
           "google_id": user.uid,
+          "empresa": empresa,
         }, "es");
 
         if (loginResult["response"] ?? false) {
@@ -634,6 +644,7 @@ class LoginScreenState extends ConsumerState<LoginScreen> {
           } else {
             final personaResult = await UsersApiService.getPersonaByEmail(
               user.providerData[0].email!,
+              empresa,
             );
 
             if ((personaResult["response"] ?? false) &&
@@ -653,8 +664,10 @@ class LoginScreenState extends ConsumerState<LoginScreen> {
               );
 
               if (userResult["response"] ?? false) {
+                final empresa = ref.read(companyIdProvider);
                 final loginResult = await UsersApiService.login({
                   "google_id": user.uid,
+                  "empresa": empresa,
                 }, "es");
 
                 if (loginResult["response"] ?? false) {

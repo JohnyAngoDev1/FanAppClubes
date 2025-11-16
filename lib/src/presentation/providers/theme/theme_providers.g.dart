@@ -48,7 +48,7 @@ final class ApiBaseUrlProvider
   }
 }
 
-String _$apiBaseUrlHash() => r'67908abb64ebdcfb22e7d21795e579198c6dc36f';
+String _$apiBaseUrlHash() => r'86ca9379c4f7390e43ffe290b2b2e03eb872602f';
 
 @ProviderFor(tenantId)
 const tenantIdProvider = TenantIdProvider._();
@@ -88,7 +88,7 @@ final class TenantIdProvider extends $FunctionalProvider<String, String, String>
   }
 }
 
-String _$tenantIdHash() => r'451450da1ae9ced1b463f1177bfce5e053d9a460';
+String _$tenantIdHash() => r'a4e17ca701075c503ca7e09adf7fd1013a7b8e48';
 
 @ProviderFor(themeRepository)
 const themeRepositoryProvider = ThemeRepositoryProvider._();
@@ -130,7 +130,7 @@ final class ThemeRepositoryProvider
   }
 }
 
-String _$themeRepositoryHash() => r'a7965126ddef6d792550690e939b0da20d63b906';
+String _$themeRepositoryHash() => r'9ad9150a196c73d65aef7d37b9d5f55cd2ca80a8';
 
 @ProviderFor(themeCache)
 const themeCacheProvider = ThemeCacheProvider._();
@@ -171,7 +171,7 @@ final class ThemeCacheProvider
   }
 }
 
-String _$themeCacheHash() => r'f9fa574f7aeee47c74096b8303e80abdef77b00d';
+String _$themeCacheHash() => r'b8a33ffd4f351cba791485c20393d994811fd1ce';
 
 /// Loads ThemeConfig: returns cache immediately, then refreshes from API.
 
@@ -268,7 +268,7 @@ final class ColorSchemeProvider
   }
 }
 
-String _$colorSchemeHash() => r'67c9869bd22c9cfa0019efb0cd6e171b2f773dd6';
+String _$colorSchemeHash() => r'03e06eeca74e70aa3b37d0573aa287ebed32ae0d';
 
 @ProviderFor(lightTheme)
 const lightThemeProvider = LightThemeProvider._();
@@ -309,7 +309,7 @@ final class LightThemeProvider
   }
 }
 
-String _$lightThemeHash() => r'7c54e9871e60b9541919acc03c540504a046f901';
+String _$lightThemeHash() => r'0ef2a302322e8a46b13e11adaa5a59a86e9dc7f1';
 
 @ProviderFor(darkTheme)
 const darkThemeProvider = DarkThemeProvider._();
@@ -350,7 +350,7 @@ final class DarkThemeProvider
   }
 }
 
-String _$darkThemeHash() => r'812051be3277c45af077dea75a297d7549e875f2';
+String _$darkThemeHash() => r'bd4abfa59e3cdedc51c9e883346b4fb4fa248f23';
 
 /// ThemeMode controller using the new Notifier API
 

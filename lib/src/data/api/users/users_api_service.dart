@@ -35,7 +35,10 @@ class UsersApiService {
     }
   }
 
-  static Future<Map<String, dynamic>> getPersonaByEmail(String email) async {
+  static Future<Map<String, dynamic>> getPersonaByEmail(
+    String email,
+    String? empresa,
+  ) async {
     log('\nGet persona by email API call');
     try {
       Map<String, String> requestHeaders = {
@@ -48,6 +51,7 @@ class UsersApiService {
       final url = Uri.parse(ApiConstants.personaFilterCustom);
       final body = jsonEncode({
         "customToken": ApiConstants.customToken,
+        "empresa": empresa,
         "email": email,
       });
       log("body $body");
@@ -134,6 +138,62 @@ class UsersApiService {
       client.close();
 
       return json.decode(utf8.decode(response.bodyBytes));
+    } catch (e) {
+      log(e.toString());
+      return HttpUtils.defaultResponse(e: e);
+    }
+  }
+
+  static Future<Map<String, dynamic>> deleteUserComplete() async {
+    log('\nDelete user API call');
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('token') ?? '';
+      final uuid = prefs.getString('uuid') ?? '';
+      Map<String, String> requestHeaders = {
+        'Content-Type': 'application/json',
+        'Accept-Language': 'en',
+        'Authorization': token,
+      };
+
+      final url = Uri.parse("${ApiConstants.personaDeleteComplete}/$uuid");
+      final client = http.Client();
+      final response = await client.post(url, headers: requestHeaders);
+      log("\n${response.body}");
+
+      final responseJson = json.decode(utf8.decode(response.bodyBytes));
+
+      client.close();
+
+      return responseJson;
+    } catch (e) {
+      log(e.toString());
+      return HttpUtils.defaultResponse(e: e);
+    }
+  }
+
+  static Future<Map<String, dynamic>> deleteUser() async {
+    log('\nDelete user API call');
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final token = prefs.getString('token') ?? '';
+      final uuid = prefs.getString('uuid') ?? '';
+      Map<String, String> requestHeaders = {
+        'Content-Type': 'application/json',
+        'Accept-Language': 'en',
+        'Authorization': token,
+      };
+
+      final url = Uri.parse("${ApiConstants.personaDelete}/$uuid");
+      final client = http.Client();
+      final response = await client.post(url, headers: requestHeaders);
+      log("\n${response.body}");
+
+      final responseJson = json.decode(utf8.decode(response.bodyBytes));
+
+      client.close();
+
+      return responseJson;
     } catch (e) {
       log(e.toString());
       return HttpUtils.defaultResponse(e: e);
@@ -241,7 +301,7 @@ class UsersApiService {
     Map<String, dynamic> loginData,
     String lang,
   ) async {
-    log('\nUser login API call');
+    log('User login API call');
     try {
       Map<String, String> requestHeaders = {
         'Content-Type': 'application/json',
@@ -258,7 +318,7 @@ class UsersApiService {
         headers: requestHeaders,
         body: body,
       );
-      log("\n${response.body}");
+      log(response.body);
       client.close();
       return json.decode(utf8.decode(response.bodyBytes));
     } catch (e) {

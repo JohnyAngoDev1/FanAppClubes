@@ -7,13 +7,13 @@ class ThemeConfig {
   final Color primary;
   final Color secondary;
   final Color backgroundColor;
-  final String splashUrl;
+  final String? splashUrl;
 
   ThemeConfig({
     required this.primary,
     required this.secondary,
     required this.backgroundColor,
-    required this.splashUrl,
+    this.splashUrl,
   });
 
   factory ThemeConfig.fromJson(Map<String, dynamic> json) {

@@ -63,6 +63,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '790175186969',
     projectId: 'fan-app-cuencajrs',
     storageBucket: 'fan-app-cuencajrs.firebasestorage.app',
+    androidClientId: '790175186969-7rmojnd7mc74a6vg99bk2iefekapph1k.apps.googleusercontent.com',
     iosClientId: '790175186969-4b5muc1ua9d4s49c2npcas286rmg5i43.apps.googleusercontent.com',
     iosBundleId: 'com.magdata.fanApp.cuencajrs',
   );

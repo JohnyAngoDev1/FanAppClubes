@@ -75,6 +75,7 @@ class TicketsBuyingScreenState extends ConsumerState<TicketsBuyingScreen> {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
+    final cs = Theme.of(context).colorScheme;
 
     return PopScope(
       canPop: false,
@@ -236,7 +237,7 @@ class TicketsBuyingScreenState extends ConsumerState<TicketsBuyingScreen> {
                                           : 1,
                                       child: ListTile(
                                         minTileHeight: 75,
-                                        tileColor: AppTheme.lightModeLightBlue,
+                                        tileColor: cs.secondary,
                                         shape: RoundedRectangleBorder(
                                           borderRadius: BorderRadius.circular(
                                             20,
@@ -301,7 +302,7 @@ class TicketsBuyingScreenState extends ConsumerState<TicketsBuyingScreen> {
                                           : 1,
                                       child: ListTile(
                                         minTileHeight: 75,
-                                        tileColor: AppTheme.lightModeLightBlue,
+                                        tileColor: cs.secondary,
                                         shape: RoundedRectangleBorder(
                                           borderRadius: BorderRadius.circular(
                                             20,
