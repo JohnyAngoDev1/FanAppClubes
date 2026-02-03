@@ -10,12 +10,12 @@ part of 'theme_providers.dart';
 // ignore_for_file: type=lint, type=warning
 
 @ProviderFor(apiBaseUrl)
-const apiBaseUrlProvider = ApiBaseUrlProvider._();
+final apiBaseUrlProvider = ApiBaseUrlProvider._();
 
 final class ApiBaseUrlProvider
     extends $FunctionalProvider<String, String, String>
     with $Provider<String> {
-  const ApiBaseUrlProvider._()
+  ApiBaseUrlProvider._()
     : super(
         from: null,
         argument: null,
@@ -50,54 +50,14 @@ final class ApiBaseUrlProvider
 
 String _$apiBaseUrlHash() => r'86ca9379c4f7390e43ffe290b2b2e03eb872602f';
 
-@ProviderFor(tenantId)
-const tenantIdProvider = TenantIdProvider._();
-
-final class TenantIdProvider extends $FunctionalProvider<String, String, String>
-    with $Provider<String> {
-  const TenantIdProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'tenantIdProvider',
-        isAutoDispose: false,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$tenantIdHash();
-
-  @$internal
-  @override
-  $ProviderElement<String> $createElement($ProviderPointer pointer) =>
-      $ProviderElement(pointer);
-
-  @override
-  String create(Ref ref) {
-    return tenantId(ref);
-  }
-
-  /// {@macro riverpod.override_with_value}
-  Override overrideWithValue(String value) {
-    return $ProviderOverride(
-      origin: this,
-      providerOverride: $SyncValueProvider<String>(value),
-    );
-  }
-}
-
-String _$tenantIdHash() => r'a4e17ca701075c503ca7e09adf7fd1013a7b8e48';
-
 @ProviderFor(themeRepository)
-const themeRepositoryProvider = ThemeRepositoryProvider._();
+final themeRepositoryProvider = ThemeRepositoryProvider._();
 
 final class ThemeRepositoryProvider
     extends
         $FunctionalProvider<ThemeRepository, ThemeRepository, ThemeRepository>
     with $Provider<ThemeRepository> {
-  const ThemeRepositoryProvider._()
+  ThemeRepositoryProvider._()
     : super(
         from: null,
         argument: null,
@@ -133,12 +93,12 @@ final class ThemeRepositoryProvider
 String _$themeRepositoryHash() => r'9ad9150a196c73d65aef7d37b9d5f55cd2ca80a8';
 
 @ProviderFor(themeCache)
-const themeCacheProvider = ThemeCacheProvider._();
+final themeCacheProvider = ThemeCacheProvider._();
 
 final class ThemeCacheProvider
     extends $FunctionalProvider<ThemeCache, ThemeCache, ThemeCache>
     with $Provider<ThemeCache> {
-  const ThemeCacheProvider._()
+  ThemeCacheProvider._()
     : super(
         from: null,
         argument: null,
@@ -176,13 +136,13 @@ String _$themeCacheHash() => r'b8a33ffd4f351cba791485c20393d994811fd1ce';
 /// Loads ThemeConfig: returns cache immediately, then refreshes from API.
 
 @ProviderFor(ThemeController)
-const themeControllerProvider = ThemeControllerProvider._();
+final themeControllerProvider = ThemeControllerProvider._();
 
 /// Loads ThemeConfig: returns cache immediately, then refreshes from API.
 final class ThemeControllerProvider
     extends $AsyncNotifierProvider<ThemeController, ThemeConfig> {
   /// Loads ThemeConfig: returns cache immediately, then refreshes from API.
-  const ThemeControllerProvider._()
+  ThemeControllerProvider._()
     : super(
         from: null,
         argument: null,
@@ -201,7 +161,7 @@ final class ThemeControllerProvider
   ThemeController create() => ThemeController();
 }
 
-String _$themeControllerHash() => r'dfaafa222f7c00a1895a1a92c77c7e229aac70d2';
+String _$themeControllerHash() => r'19600f702e9a5e14f3dfd15f23b9f3d64a9b9ad1';
 
 /// Loads ThemeConfig: returns cache immediately, then refreshes from API.
 
@@ -210,7 +170,6 @@ abstract class _$ThemeController extends $AsyncNotifier<ThemeConfig> {
   @$mustCallSuper
   @override
   void runBuild() {
-    final created = build();
     final ref = this.ref as $Ref<AsyncValue<ThemeConfig>, ThemeConfig>;
     final element =
         ref.element
@@ -220,14 +179,14 @@ abstract class _$ThemeController extends $AsyncNotifier<ThemeConfig> {
               Object?,
               Object?
             >;
-    element.handleValue(ref, created);
+    element.handleCreate(ref, build);
   }
 }
 
 /// Build ColorScheme from ThemeConfig
 
 @ProviderFor(colorScheme)
-const colorSchemeProvider = ColorSchemeProvider._();
+final colorSchemeProvider = ColorSchemeProvider._();
 
 /// Build ColorScheme from ThemeConfig
 
@@ -235,7 +194,7 @@ final class ColorSchemeProvider
     extends $FunctionalProvider<ColorScheme, ColorScheme, ColorScheme>
     with $Provider<ColorScheme> {
   /// Build ColorScheme from ThemeConfig
-  const ColorSchemeProvider._()
+  ColorSchemeProvider._()
     : super(
         from: null,
         argument: null,
@@ -271,12 +230,12 @@ final class ColorSchemeProvider
 String _$colorSchemeHash() => r'03e06eeca74e70aa3b37d0573aa287ebed32ae0d';
 
 @ProviderFor(lightTheme)
-const lightThemeProvider = LightThemeProvider._();
+final lightThemeProvider = LightThemeProvider._();
 
 final class LightThemeProvider
     extends $FunctionalProvider<ThemeData, ThemeData, ThemeData>
     with $Provider<ThemeData> {
-  const LightThemeProvider._()
+  LightThemeProvider._()
     : super(
         from: null,
         argument: null,
@@ -312,12 +271,12 @@ final class LightThemeProvider
 String _$lightThemeHash() => r'0ef2a302322e8a46b13e11adaa5a59a86e9dc7f1';
 
 @ProviderFor(darkTheme)
-const darkThemeProvider = DarkThemeProvider._();
+final darkThemeProvider = DarkThemeProvider._();
 
 final class DarkThemeProvider
     extends $FunctionalProvider<ThemeData, ThemeData, ThemeData>
     with $Provider<ThemeData> {
-  const DarkThemeProvider._()
+  DarkThemeProvider._()
     : super(
         from: null,
         argument: null,
@@ -355,13 +314,13 @@ String _$darkThemeHash() => r'bd4abfa59e3cdedc51c9e883346b4fb4fa248f23';
 /// ThemeMode controller using the new Notifier API
 
 @ProviderFor(ThemeModeController)
-const themeModeControllerProvider = ThemeModeControllerProvider._();
+final themeModeControllerProvider = ThemeModeControllerProvider._();
 
 /// ThemeMode controller using the new Notifier API
 final class ThemeModeControllerProvider
     extends $NotifierProvider<ThemeModeController, ThemeMode> {
   /// ThemeMode controller using the new Notifier API
-  const ThemeModeControllerProvider._()
+  ThemeModeControllerProvider._()
     : super(
         from: null,
         argument: null,
@@ -398,7 +357,6 @@ abstract class _$ThemeModeController extends $Notifier<ThemeMode> {
   @$mustCallSuper
   @override
   void runBuild() {
-    final created = build();
     final ref = this.ref as $Ref<ThemeMode, ThemeMode>;
     final element =
         ref.element
@@ -408,6 +366,6 @@ abstract class _$ThemeModeController extends $Notifier<ThemeMode> {
               Object?,
               Object?
             >;
-    element.handleValue(ref, created);
+    element.handleCreate(ref, build);
   }
 }

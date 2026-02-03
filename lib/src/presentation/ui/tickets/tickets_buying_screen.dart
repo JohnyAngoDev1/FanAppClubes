@@ -2,6 +2,8 @@ import 'package:fan_app_base/extensions/num_extensions.dart';
 import 'package:fan_app_base/helpers/hex_color.dart';
 import 'package:fan_app_base/helpers/navigator_key.dart';
 import 'package:fan_app_base/helpers/purchase_types.dart';
+import 'package:fan_app_base/src/data/api/satisfaction_form/satisfaction_form_api_service.dart';
+import 'package:fan_app_base/src/presentation/providers/configs/configs_provider.dart';
 import 'package:fan_app_base/src/presentation/ui/tickets/datafast/datafast_payment_screen.dart';
 import 'package:fan_app_base/src/presentation/ui/tickets/deUna/deuna_payment_screen.dart';
 import 'package:fan_app_base/utils/ticket_utils.dart';
@@ -11,6 +13,7 @@ import 'package:fan_app_base/src/presentation/ui/tickets/ticket_details_screen.d
 import 'package:fan_app_base/src/presentation/widgets/global_widgets.dart';
 import 'package:fan_app_base/src/presentation/widgets/match_card.dart';
 import 'package:fan_app_base/src/presentation/widgets/purchase_resume.dart';
+import 'package:fan_app_base/src/presentation/widgets/satisfaction_survey.dart';
 import 'package:fan_app_base/theme/app_theme.dart';
 import 'package:fan_app_base/theme/fonts.dart';
 import 'package:fan_app_base/utils/global_navigator.dart';
@@ -20,6 +23,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../providers/company/company_provider.dart';
 
 class TicketsBuyingScreen extends ConsumerStatefulWidget {
   const TicketsBuyingScreen({required this.ticket, super.key});
@@ -44,13 +49,28 @@ class TicketsBuyingScreenState extends ConsumerState<TicketsBuyingScreen> {
   TicketEntry? createdTicket;
   bool acceptedTerms = false;
   bool acceptedDataPolicies = false;
+  bool _surveySubmitted = false;
 
   TapGestureRecognizer get tapTermsrecognizer => TapGestureRecognizer()
     ..onTap = () {
+      final termsAndConditions = ref.watch(termsAndConditionsUrlProvider);
       try {
-        UrlLauncherUtils.launch(
-          "https://files-gear-prod.s3.us-east-1.amazonaws.com/no-borrar/Terminos+y+Condiciones+FanApp.pdf",
+        UrlLauncherUtils.launch(termsAndConditions ?? "");
+      } catch (e) {
+        GlobalNavigator.showBasicAlert(
+          "Error",
+          "No se pudo abrir el enlace de términos y condiciones. Por favor, inténtalo más tarde",
+          "Aceptar",
         );
+      }
+    };
+
+  TapGestureRecognizer get tapDataPolicyRecognizer => TapGestureRecognizer()
+    ..onTap = () {
+      final dataPolicy = ref.watch(dataPolicyUrlProvider);
+
+      try {
+        UrlLauncherUtils.launch(dataPolicy ?? "");
       } catch (e) {
         GlobalNavigator.showBasicAlert(
           "Error",
@@ -76,6 +96,7 @@ class TicketsBuyingScreenState extends ConsumerState<TicketsBuyingScreen> {
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
     final cs = Theme.of(context).colorScheme;
+    final commercialName = ref.watch(companyCommercialNameProvider);
 
     return PopScope(
       canPop: false,
@@ -97,312 +118,326 @@ class TicketsBuyingScreenState extends ConsumerState<TicketsBuyingScreen> {
                 ),
               )
             : AppBar(leading: const SizedBox()),
-        body: Padding(
-          padding: GlobalWidgets.pagePadding(),
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                SizedBox(
-                  height: size.height * 0.18,
-                  child: MatchCard(
-                    match: ticket.match,
-                    hideDetails: true,
-                    hideAcquiredLabel: !_purchaseSuccess ? true : false,
+        body: GestureDetector(
+          // hide keyboard when tapping outside
+          onTap: () => FocusScope.of(context).unfocus(),
+          child: Padding(
+            padding: GlobalWidgets.pagePadding(),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    height: size.height * 0.18,
+                    child: MatchCard(
+                      match: ticket.match,
+                      hideDetails: true,
+                      hideAcquiredLabel: !_purchaseSuccess ? true : false,
+                    ),
                   ),
-                ),
-                Column(
-                  children: !_purchaseSuccess
-                      ? [
-                          const SizedBox(height: 15),
-                          PurchaseResume(
-                            ticket: ticket,
-                            onDiscountCodeTap: _showDiscountCodeModal,
-                          ),
-                          const SizedBox(height: 10),
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              "Selecciona el método de pago",
-                              style: robotoStyle(500, 15),
+                  Column(
+                    children: !_purchaseSuccess
+                        ? [
+                            const SizedBox(height: 15),
+                            PurchaseResume(
+                              ticket: ticket,
+                              onDiscountCodeTap: _showDiscountCodeModal,
                             ),
-                          ),
-                          const SizedBox(height: 10),
-                          Padding(
-                            padding: const EdgeInsets.only(left: 8.0),
-                            child: Row(
-                              children: [
-                                Checkbox(
-                                  activeColor: AppTheme.lightModeBlue,
-                                  value: acceptedTerms,
-                                  onChanged: (bool? value) => setState(() {
-                                    acceptedTerms = value ?? false;
-                                  }),
-                                ),
-                                const SizedBox(width: 5),
-                                Expanded(
-                                  child: RichText(
-                                    text: TextSpan(
-                                      children: [
-                                        TextSpan(
-                                          text: "Sí acepto los ",
-                                          style: robotoLabelMediumStyle(
-                                            context,
-                                            fontWeight: FontWeight.w400,
+                            const SizedBox(height: 10),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                "Selecciona el método de pago",
+                                style: robotoStyle(500, 15),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Padding(
+                              padding: const EdgeInsets.only(left: 8.0),
+                              child: Row(
+                                children: [
+                                  Checkbox(
+                                    activeColor: AppTheme.lightModeBlue,
+                                    value: acceptedTerms,
+                                    onChanged: (bool? value) => setState(() {
+                                      acceptedTerms = value ?? false;
+                                    }),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Expanded(
+                                    child: RichText(
+                                      text: TextSpan(
+                                        children: [
+                                          TextSpan(
+                                            text: "Sí acepto los ",
+                                            style: robotoLabelMediumStyle(
+                                              context,
+                                              fontWeight: FontWeight.w400,
+                                            ),
                                           ),
-                                        ),
-                                        TextSpan(
-                                          text: "términos y condiciones",
-                                          style: robotoLabelMediumStyle(
-                                            context,
-                                            color: AppTheme.lightModeBlue,
-                                            decoration:
-                                                TextDecoration.underline,
-                                            fontWeight: FontWeight.w500,
+                                          TextSpan(
+                                            text: "términos y condiciones",
+                                            style: robotoLabelMediumStyle(
+                                              context,
+                                              color: AppTheme.lightModeBlue,
+                                              decoration:
+                                                  TextDecoration.underline,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                            recognizer: tapTermsrecognizer,
                                           ),
-                                          recognizer: tapTermsrecognizer,
-                                        ),
-                                        TextSpan(
-                                          text: " de Sociedad Deportivo Quito",
-                                          style: robotoLabelMediumStyle(
-                                            context,
-                                            fontWeight: FontWeight.w400,
+                                          TextSpan(
+                                            text: " de $commercialName",
+                                            style: robotoLabelMediumStyle(
+                                              context,
+                                              fontWeight: FontWeight.w400,
+                                            ),
                                           ),
-                                        ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.only(left: 8.0),
-                            child: Row(
-                              children: [
-                                Checkbox(
-                                  activeColor: AppTheme.lightModeBlue,
-                                  value: acceptedDataPolicies,
-                                  onChanged: (bool? value) => setState(() {
-                                    acceptedDataPolicies = value ?? false;
-                                  }),
-                                ),
-                                const SizedBox(width: 5),
-                                Expanded(
-                                  child: RichText(
-                                    text: TextSpan(
-                                      children: [
-                                        TextSpan(
-                                          text: "Sí acepto las ",
-                                          style: robotoLabelMediumStyle(
-                                            context,
-                                            fontWeight: FontWeight.w400,
+                            Padding(
+                              padding: const EdgeInsets.only(left: 8.0),
+                              child: Row(
+                                children: [
+                                  Checkbox(
+                                    activeColor: AppTheme.lightModeBlue,
+                                    value: acceptedDataPolicies,
+                                    onChanged: (bool? value) => setState(() {
+                                      acceptedDataPolicies = value ?? false;
+                                    }),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Expanded(
+                                    child: RichText(
+                                      text: TextSpan(
+                                        children: [
+                                          TextSpan(
+                                            text: "Sí acepto las ",
+                                            style: robotoLabelMediumStyle(
+                                              context,
+                                              fontWeight: FontWeight.w400,
+                                            ),
                                           ),
-                                        ),
-                                        TextSpan(
-                                          text:
-                                              "políticas de protección de datos",
-                                          style: robotoLabelMediumStyle(
-                                            context,
-                                            color: AppTheme.lightModeBlue,
-                                            decoration:
-                                                TextDecoration.underline,
-                                            fontWeight: FontWeight.w500,
+                                          TextSpan(
+                                            text:
+                                                "políticas de protección de datos",
+                                            style: robotoLabelMediumStyle(
+                                              context,
+                                              color: AppTheme.lightModeBlue,
+                                              decoration:
+                                                  TextDecoration.underline,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                            recognizer: tapDataPolicyRecognizer,
                                           ),
-                                          recognizer: tapTermsrecognizer,
-                                        ),
-                                        TextSpan(
-                                          text: " de Sociedad Deportivo Quito",
-                                          style: robotoLabelMediumStyle(
-                                            context,
-                                            fontWeight: FontWeight.w400,
+                                          TextSpan(
+                                            text: " de $commercialName",
+                                            style: robotoLabelMediumStyle(
+                                              context,
+                                              fontWeight: FontWeight.w400,
+                                            ),
                                           ),
-                                        ),
-                                      ],
+                                        ],
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 20),
-                          !_isBuying
-                              ? Column(
-                                  children: [
-                                    Opacity(
-                                      opacity:
-                                          (!acceptedTerms ||
-                                              !acceptedDataPolicies)
-                                          ? 0.5
-                                          : 1,
-                                      child: ListTile(
-                                        minTileHeight: 75,
-                                        tileColor: cs.secondary,
+                            const SizedBox(height: 20),
+                            !_isBuying
+                                ? Column(
+                                    children: [
+                                      Opacity(
+                                        opacity:
+                                            (!acceptedTerms ||
+                                                !acceptedDataPolicies)
+                                            ? 0.5
+                                            : 1,
+                                        child: ListTile(
+                                          minTileHeight: 75,
+                                          tileColor: cs.secondary,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              20,
+                                            ),
+                                          ),
+                                          onTap: () => _buyTicket(
+                                            PurchaseType.creditCard,
+                                          ),
+                                          leading: SizedBox(
+                                            width: 50,
+                                            child: Icon(
+                                              Icons.credit_card,
+                                              size: size.width * 0.1,
+                                              color: AppTheme
+                                                  .lightModePrimaryColor,
+                                            ),
+                                          ),
+                                          title: Text(
+                                            'Tarjeta de crédito o débito',
+                                            style: robotoStyle(500, 15),
+                                          ),
+                                          trailing: Icon(
+                                            Icons.arrow_right_sharp,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 10),
+                                      // Opacity(
+                                      //   opacity:
+                                      //       (!acceptedTerms ||
+                                      //               !acceptedDataPolicies)
+                                      //           ? 0.5
+                                      //           : 1,
+                                      //   child: ListTile(
+                                      //     minTileHeight: 75,
+                                      //     tileColor: AppTheme.lightModeLightBlue,
+                                      //     shape: RoundedRectangleBorder(
+                                      //       borderRadius: BorderRadius.circular(
+                                      //         20,
+                                      //       ),
+                                      //     ),
+                                      //     onTap:
+                                      //         () => _buyTicket(
+                                      //           PurchaseType.googlePay,
+                                      //         ),
+                                      //     leading: SizedBox(
+                                      //       width: 50,
+                                      //       child: Image.asset(
+                                      //         'assets/images/google_pay.png',
+                                      //       ),
+                                      //     ),
+                                      //     title: Text(
+                                      //       'Google Pay',
+                                      //       style: robotoStyle(500, 15),
+                                      //     ),
+                                      //     trailing: Icon(Icons.arrow_right_sharp),
+                                      //   ),
+                                      // ),
+                                      // const SizedBox(height: 10),
+                                      Opacity(
+                                        opacity:
+                                            (!acceptedTerms ||
+                                                !acceptedDataPolicies)
+                                            ? 0.5
+                                            : 1,
+                                        child: ListTile(
+                                          minTileHeight: 75,
+                                          tileColor: cs.secondary,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              20,
+                                            ),
+                                          ),
+                                          onTap: () =>
+                                              _buyTicket(PurchaseType.deUna),
+                                          leading: SizedBox(
+                                            width: 50,
+                                            child: Image.asset(
+                                              'assets/images/deuna.png',
+                                            ),
+                                          ),
+                                          title: Text(
+                                            'Deuna',
+                                            style: robotoStyle(500, 15),
+                                          ),
+                                          trailing: Icon(
+                                            Icons.arrow_right_sharp,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 20),
+                                    ],
+                                  )
+                                : Center(
+                                    child:
+                                        GlobalWidgets.circularProgressIndicator(
+                                          color: AppTheme.lightModeBlue,
+                                          radius: 30,
+                                        ),
+                                  ),
+                          ]
+                        : [
+                            const SizedBox(height: 15),
+                            Icon(
+                              Icons.check_circle_outline,
+                              color: AppTheme.lightModeSuccessGreen,
+                              size: size.width * 0.175,
+                            ),
+                            const SizedBox(height: 10),
+                            Text("Compra exitosa", style: robotoStyle(500, 22)),
+                            const SizedBox(height: 5),
+                            Text(
+                              "Ya puedes ver tus entradas para ingresar al partido",
+                              style: robotoStyle(400, 15),
+                            ),
+                            const SizedBox(height: 20),
+                            Divider(
+                              color: AppTheme.lightModeGrey2,
+                              height: 1,
+                              thickness: 1,
+                              indent: size.width * 0.05,
+                              endIndent: size.width * 0.05,
+                            ),
+                            const SizedBox(height: 20),
+                            createdTicket != null
+                                ? SizedBox(
+                                    width: size.width * 0.6,
+                                    child: ElevatedButton.icon(
+                                      style: ElevatedButton.styleFrom(
+                                        shadowColor: Colors.transparent,
+                                        surfaceTintColor:
+                                            AppTheme.lightModeLightBlue,
                                         shape: RoundedRectangleBorder(
                                           borderRadius: BorderRadius.circular(
                                             20,
                                           ),
                                         ),
-                                        onTap: () =>
-                                            _buyTicket(PurchaseType.creditCard),
-                                        leading: SizedBox(
-                                          width: 50,
-                                          child: Icon(
-                                            Icons.credit_card,
-                                            size: size.width * 0.1,
-                                            color:
-                                                AppTheme.lightModePrimaryColor,
-                                          ),
-                                        ),
-                                        title: Text(
-                                          'Tarjeta de crédito o débito',
-                                          style: robotoStyle(500, 15),
-                                        ),
-                                        trailing: Icon(Icons.arrow_right_sharp),
+                                        backgroundColor:
+                                            AppTheme.lightModeLightBlue,
+                                      ),
+                                      onPressed: _goToTicketDetails,
+                                      icon: Icon(Icons.share),
+                                      label: Text(
+                                        "Ver y compartir entradas",
+                                        style: robotoStyle(500, 14),
                                       ),
                                     ),
-                                    const SizedBox(height: 10),
-                                    // Opacity(
-                                    //   opacity:
-                                    //       (!acceptedTerms ||
-                                    //               !acceptedDataPolicies)
-                                    //           ? 0.5
-                                    //           : 1,
-                                    //   child: ListTile(
-                                    //     minTileHeight: 75,
-                                    //     tileColor: AppTheme.lightModeLightBlue,
-                                    //     shape: RoundedRectangleBorder(
-                                    //       borderRadius: BorderRadius.circular(
-                                    //         20,
-                                    //       ),
-                                    //     ),
-                                    //     onTap:
-                                    //         () => _buyTicket(
-                                    //           PurchaseType.googlePay,
-                                    //         ),
-                                    //     leading: SizedBox(
-                                    //       width: 50,
-                                    //       child: Image.asset(
-                                    //         'assets/images/google_pay.png',
-                                    //       ),
-                                    //     ),
-                                    //     title: Text(
-                                    //       'Google Pay',
-                                    //       style: robotoStyle(500, 15),
-                                    //     ),
-                                    //     trailing: Icon(Icons.arrow_right_sharp),
-                                    //   ),
-                                    // ),
-                                    // const SizedBox(height: 10),
-                                    Opacity(
-                                      opacity:
-                                          (!acceptedTerms ||
-                                              !acceptedDataPolicies)
-                                          ? 0.5
-                                          : 1,
-                                      child: ListTile(
-                                        minTileHeight: 75,
-                                        tileColor: cs.secondary,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            20,
-                                          ),
-                                        ),
-                                        onTap: () =>
-                                            _buyTicket(PurchaseType.deUna),
-                                        leading: SizedBox(
-                                          width: 50,
-                                          child: Image.asset(
-                                            'assets/images/deuna.png',
-                                          ),
-                                        ),
-                                        title: Text(
-                                          'Deuna',
-                                          style: robotoStyle(500, 15),
-                                        ),
-                                        trailing: Icon(Icons.arrow_right_sharp),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 20),
-                                  ],
-                                )
-                              : Center(
-                                  child:
-                                      GlobalWidgets.circularProgressIndicator(
-                                        color: AppTheme.lightModeBlue,
-                                        radius: 30,
-                                      ),
-                                ),
-                        ]
-                      : [
-                          const SizedBox(height: 15),
-                          Icon(
-                            Icons.check_circle_outline,
-                            color: AppTheme.lightModeSuccessGreen,
-                            size: size.width * 0.175,
-                          ),
-                          const SizedBox(height: 10),
-                          Text("Compra exitosa", style: robotoStyle(500, 22)),
-                          const SizedBox(height: 5),
-                          Text(
-                            "Ya puedes ver tus entradas para ingresar al partido",
-                            style: robotoStyle(400, 15),
-                          ),
-                          const SizedBox(height: 20),
-                          Divider(
-                            color: AppTheme.lightModeGrey2,
-                            height: 1,
-                            thickness: 1,
-                            indent: size.width * 0.05,
-                            endIndent: size.width * 0.05,
-                          ),
-                          const SizedBox(height: 20),
-                          createdTicket != null
-                              ? SizedBox(
-                                  width: size.width * 0.6,
-                                  child: ElevatedButton.icon(
-                                    style: ElevatedButton.styleFrom(
-                                      shadowColor: Colors.transparent,
-                                      surfaceTintColor:
-                                          AppTheme.lightModeLightBlue,
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(20),
-                                      ),
-                                      backgroundColor:
-                                          AppTheme.lightModeLightBlue,
-                                    ),
-                                    onPressed: _goToTicketDetails,
-                                    icon: Icon(Icons.share),
-                                    label: Text(
-                                      "Ver y compartir entradas",
-                                      style: robotoStyle(500, 14),
-                                    ),
+                                  )
+                                : const SizedBox(),
+                            const SizedBox(height: 5),
+                            SizedBox(
+                              width: size.width * 0.6,
+                              child: ElevatedButton.icon(
+                                style: ElevatedButton.styleFrom(
+                                  shadowColor: Colors.transparent,
+                                  surfaceTintColor: AppTheme.lightModeLightBlue,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(20),
                                   ),
-                                )
-                              : const SizedBox(),
-                          const SizedBox(height: 5),
-                          SizedBox(
-                            width: size.width * 0.6,
-                            child: ElevatedButton.icon(
-                              style: ElevatedButton.styleFrom(
-                                shadowColor: Colors.transparent,
-                                surfaceTintColor: AppTheme.lightModeLightBlue,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(20),
+                                  backgroundColor: AppTheme.lightModeLightBlue,
                                 ),
-                                backgroundColor: AppTheme.lightModeLightBlue,
-                              ),
-                              onPressed: _goToHome,
-                              icon: Icon(Icons.sports_soccer),
-                              label: Text(
-                                "Volver al inicio",
-                                style: robotoStyle(500, 14),
+                                onPressed: _goToHome,
+                                icon: Icon(Icons.sports_soccer),
+                                label: Text(
+                                  "Volver al inicio",
+                                  style: robotoStyle(500, 14),
+                                ),
                               ),
                             ),
-                          ),
-                        ],
-                ),
-              ],
+                            // Survey section
+                            if (!_surveySubmitted)
+                              SatisfactionSurvey(onSubmit: _handleSurveySubmit),
+                          ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -412,6 +447,41 @@ class TicketsBuyingScreenState extends ConsumerState<TicketsBuyingScreen> {
 
   void _goToHome() {
     context.pop("ticket_purchased");
+  }
+
+  Future<void> _handleSurveySubmit(int rating, String comment) async {
+    final result = await SatisfactionFormApiService().submitSatisfactionForm(
+      rating,
+      comment,
+      SubmissionType.tickets,
+    );
+
+    if (result["response"] ?? result["status"] ?? false) {
+      ScaffoldMessenger.of(navigatorKey.currentContext!).showSnackBar(
+        SnackBar(
+          backgroundColor: AppTheme.lightModeSuccessGreen,
+          content: Text(
+            '¡Gracias por tu feedback!',
+            style: robotoStyle(400, 14, color: Colors.white),
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+      setState(() {
+        _surveySubmitted = true;
+      });
+    } else {
+      ScaffoldMessenger.of(navigatorKey.currentContext!).showSnackBar(
+        SnackBar(
+          backgroundColor: AppTheme.lightModeErrorRed,
+          content: Text(
+            'Error al enviar la encuesta. Por favor, inténtalo de nuevo más tarde.',
+            style: robotoStyle(400, 14, color: Colors.white),
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
   }
 
   Future<void> _goToTicketDetails() async {
@@ -453,8 +523,10 @@ class TicketsBuyingScreenState extends ConsumerState<TicketsBuyingScreen> {
       final prefs = await SharedPreferences.getInstance();
       final userUuid = prefs.getString('uuid') ?? '';
       ticket = await TicketUtils.completeWithCalculatedValues(ticket);
+      final empresa = ref.read(companyIdProvider);
       final ticketData = {
         "match": ticket.match.id,
+        "empresa": empresa,
         "user": userUuid,
         "areas": Area.toJsonList(ticket.areas),
         "billingData": ticket.billingData.toJson(),
@@ -479,7 +551,7 @@ class TicketsBuyingScreenState extends ConsumerState<TicketsBuyingScreen> {
           createdAt: DateTime.parse(result["data"]["createdAt"]),
           updatedAt: DateTime.parse(result["data"]["updatedAt"]),
           match: ticket.match,
-          total: ticket.total,
+          total: 0.1,
           subtotal: ticket.subtotal,
           iva: ticket.iva,
           finalDescuento: ticket.finalDescuento,
@@ -493,7 +565,7 @@ class TicketsBuyingScreenState extends ConsumerState<TicketsBuyingScreen> {
             _purchaseSuccess = true;
           });
         } else {
-          //just for testing purposes
+          // just for testing purposes
           // setState(() {
           //   _isBuying = false;
           //   _purchaseSuccess = true;

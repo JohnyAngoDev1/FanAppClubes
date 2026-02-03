@@ -100,6 +100,7 @@ class SettingsScreen extends ConsumerWidget {
                     "¿Estás seguro que deseas cerrar sesión en\nla aplicación? Si sales no podrás ver las\nentradas para futuros eventos.",
                 confirmText: "Cerrar sesión",
                 cancelText: "Cancelar",
+                icon: Icon(Icons.logout, color: AppTheme.lightModeErrorRed),
                 height: MediaQuery.sizeOf(context).height * 0.35,
               );
               if (shouldExit) {

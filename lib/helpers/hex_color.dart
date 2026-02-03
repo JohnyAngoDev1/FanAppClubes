@@ -9,7 +9,7 @@ String fromHex(int hex) {
 }
 
 Color hexOrRGBToColor(String colorStr) {
-  RegExp hexColorRegex = RegExp(
+  final RegExp hexColorRegex = RegExp(
     r'^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$',
   );
   if (colorStr.startsWith("rgba")) {
@@ -21,12 +21,11 @@ Color hexOrRGBToColor(String colorStr) {
       double.parse(rgbaList[3]),
     );
   } else if (colorStr.startsWith("rgb")) {
-    List rgbList =
-        colorStr
-            .substring(4, colorStr.length - 1)
-            .split(",")
-            .map((c) => int.parse(c))
-            .toList();
+    List rgbList = colorStr
+        .substring(4, colorStr.length - 1)
+        .split(",")
+        .map((c) => int.parse(c))
+        .toList();
     return Color.fromRGBO(rgbList[0], rgbList[1], rgbList[2], 1.0);
   } else if (hexColorRegex.hasMatch(colorStr)) {
     if (colorStr.length == 4) {

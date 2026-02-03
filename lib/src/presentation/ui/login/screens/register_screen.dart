@@ -207,12 +207,10 @@ class RegisterScreenState extends ConsumerState<RegisterScreen> {
                                   ),
                                 ),
                               ),
-
                               validator: (value) {
                                 if (value == null || value.isEmpty) {
                                   return 'Por favor ingresa tu nombre';
                                 }
-
                                 return null;
                               },
                             ),
@@ -441,12 +439,12 @@ class RegisterScreenState extends ConsumerState<RegisterScreen> {
                       ),
                     ),
                     validator: (value) {
-                      if (value == null || value.isEmpty) {
-                        return 'Por favor ingresa tu número de celular';
+                      if (value != null && value.isNotEmpty) {
+                        if (!Validator.validate(ValidatorType.celular, value)) {
+                          return 'Número de celular no válido';
+                        }
                       }
-                      if (!Validator.validate(ValidatorType.celular, value)) {
-                        return 'Número de celular no válido';
-                      }
+
                       return null;
                     },
                   ),
@@ -883,17 +881,10 @@ class RegisterScreenState extends ConsumerState<RegisterScreen> {
 
       registerData.addAll({"datos_facturacion": invoiceData});
 
-      // if (_socialRegister) {
-      //   registerData.remove("password");
-      // }
-
-      // print(jsonEncode(registerData));
+      // log(jsonEncode(registerData));
       // setState(() {
       //   _isOperationInProgress = false;
       // });
-      // return;
-
-      // log(jsonEncode(registerData));
       // return;
 
       final result = await UsersApiService.register(registerData, "es");
@@ -918,11 +909,18 @@ class RegisterScreenState extends ConsumerState<RegisterScreen> {
         };
 
         if (widget.userData == null) {
-          navigatorState.push(
-            MaterialPageRoute(
-              builder: (context) => ConfirmEmailScreen(loginData: loginData),
-            ),
-          );
+          final bool result =
+              await navigatorState.push(
+                MaterialPageRoute(
+                  builder: (context) =>
+                      ConfirmEmailScreen(loginData: loginData),
+                ),
+              ) ??
+              false;
+
+          if (result) {
+            await _login(loginData);
+          }
         } else {
           loginData.remove("password");
           loginData.remove("email");
@@ -935,22 +933,7 @@ class RegisterScreenState extends ConsumerState<RegisterScreen> {
             loginData["apple_id"] = _appleId;
           }
 
-          final loginResult = await UsersApiService.login(loginData, "es");
-          if (loginResult["response"] ?? false) {
-            await onLoginSuccess(loginResult);
-          } else {
-            final msg =
-                loginResult["message"] ??
-                loginResult["error"] ??
-                "Error al intentar el registro";
-            await GlobalNavigator.showBasicAlert(
-              "Error: $msg",
-              "Intenta el inicio de sesión manualmente",
-              "Entendido",
-            );
-          }
-
-          navigatorState.pop();
+          await _login(loginData);
         }
       } else {
         await GlobalNavigator.showBasicAlert(
@@ -961,9 +944,6 @@ class RegisterScreenState extends ConsumerState<RegisterScreen> {
           "Entendido",
         );
       }
-      setState(() {
-        _isOperationInProgress = false;
-      });
     } catch (e) {
       SnackBar(
         content: Text("Error: $e", style: robotoStyle(400, 14)),
@@ -974,6 +954,27 @@ class RegisterScreenState extends ConsumerState<RegisterScreen> {
         _isOperationInProgress = false;
       });
     }
+  }
+
+  Future<void> _login(Map<String, dynamic> loginData) async {
+    final navigatorState = Navigator.of(context);
+
+    final loginResult = await UsersApiService.login(loginData, "es");
+    if (loginResult["response"] ?? false) {
+      await onLoginSuccess(loginResult);
+    } else {
+      final msg =
+          loginResult["message"] ??
+          loginResult["error"] ??
+          "Error al intentar el registro";
+      await GlobalNavigator.showBasicAlert(
+        "Error: $msg",
+        "Intenta el inicio de sesión manualmente",
+        "Entendido",
+      );
+    }
+
+    navigatorState.pop();
   }
 
   Future<void> onLoginSuccess(Map<String, dynamic> result) async {
@@ -988,7 +989,7 @@ class RegisterScreenState extends ConsumerState<RegisterScreen> {
       );
     } catch (_) {}
     await _addDeviceData();
-
+    ref.invalidate(userUuidProvider);
     ref.invalidate(userProfileProvider);
     ref.invalidate(ticketFilterProvider);
   }
@@ -1018,6 +1019,7 @@ class RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 
   Future<void> _addDeviceData() async {
+    final cs = Theme.of(context).colorScheme;
     final messaging = FirebaseMessaging.instance;
     final settings = await messaging.getNotificationSettings();
 
@@ -1051,10 +1053,7 @@ class RegisterScreenState extends ConsumerState<RegisterScreen> {
                     await prefs.setBool("dontAskAgainRegisterDevice", true);
                     navigatorState.pop();
                   },
-                  child: Text(
-                    "Continuar",
-                    style: robotoStyle(600, 12, color: Colors.orange),
-                  ),
+                  child: Text("Continuar", style: robotoStyle(500, 12)),
                 ),
                 PlatformDialogAction(
                   onPressed: () async {
@@ -1066,7 +1065,10 @@ class RegisterScreenState extends ConsumerState<RegisterScreen> {
                     await _showDeviceDialog(context, devices);
                     navigatorState.pop();
                   },
-                  child: Text("Administrar", style: robotoStyle(600, 12)),
+                  child: Text(
+                    "Administrar",
+                    style: robotoStyle(700, 12, color: cs.primary),
+                  ),
                 ),
               );
             }

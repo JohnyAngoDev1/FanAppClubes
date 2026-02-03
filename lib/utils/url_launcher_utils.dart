@@ -12,12 +12,11 @@ class UrlLauncherUtils {
       path: '/send/',
       queryParameters: <String, dynamic>{
         'phone': phoneNumber ?? '+593961871699',
-        'text':
-            DateTime.now().hour < 12
-                ? 'Buenos días, requiero información.'
-                : DateTime.now().hour < 19
-                ? 'Buenas tardes, requiero información.'
-                : 'Buenas noches, requiero información.',
+        'text': DateTime.now().hour < 12
+            ? 'Buenos días, requiero información.'
+            : DateTime.now().hour < 19
+            ? 'Buenas tardes, requiero información.'
+            : 'Buenas noches, requiero información.',
         'type': 'phone_number',
       },
     );
@@ -28,8 +27,8 @@ class UrlLauncherUtils {
     String url, {
     LaunchMode mode = LaunchMode.externalApplication,
   }) async {
-    final Uri uri = Uri.parse(url);
-    if (await canLaunchUrl(uri)) {
+    final Uri? uri = Uri.tryParse(url);
+    if (uri != null && await canLaunchUrl(uri)) {
       await launchUrl(uri, mode: mode);
     } else {
       throw 'Could not launch $url';

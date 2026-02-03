@@ -1,0 +1,71 @@
+{
+  "project_info": {
+    "project_number": "754635748604",
+    "project_id": "fan-app-af1b8",
+    "storage_bucket": "fan-app-af1b8.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:754635748604:android:71edcb560fe6cbfb3fd379",
+        "android_client_info": {
+          "package_name": "com.magdata.fanApp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "754635748604-948p1m4uij5v477g9juf5c008dna0gqi.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.magdata.fanApp",
+            "certificate_hash": "9c4ad56b4249559c142efa755812776e5934c368"
+          }
+        },
+        {
+          "client_id": "754635748604-mnmv9fa8q369im1vgd8sfu2c8g8ocljj.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.magdata.fanApp",
+            "certificate_hash": "e0a5f80d8d8e6d12874bf52a5004ec418066d3a4"
+          }
+        },
+        {
+          "client_id": "754635748604-tpo4h00biibnpjbg6dbqq7fphfm1b88p.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.magdata.fanApp",
+            "certificate_hash": "971b1ad7c1c85247448edfb462a47801950b0e81"
+          }
+        },
+        {
+          "client_id": "754635748604-55ovlae0n57u2or23rmcniuurdesd850.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCmzXJt74gfbR8CaISS0LustmWlH_wlcMM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "754635748604-55ovlae0n57u2or23rmcniuurdesd850.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "754635748604-g3pf22m42ikvk818qsnk3gdon6np1jtc.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.magdata.fanApp",
+                "app_store_id": "6743170678"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

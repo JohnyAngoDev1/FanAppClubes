@@ -2,12 +2,14 @@ import 'dart:convert';
 import 'package:fan_app_base/src/domain/models/match.dart' as mtc;
 import 'package:fan_app_base/src/domain/models/ticket_entry.dart';
 import 'package:fan_app_base/src/presentation/ui/login/screens/login_screen.dart';
+import 'package:fan_app_base/src/presentation/ui/tickets/ticket_locality_manager_screen.dart';
 import 'package:fan_app_base/src/presentation/widgets/global_widgets.dart';
 import 'package:fan_app_base/src/presentation/widgets/match_card.dart';
 import 'package:fan_app_base/src/presentation/widgets/purchase_resume.dart';
 import 'package:fan_app_base/services/shared_service.dart';
 import 'package:fan_app_base/theme/app_theme.dart';
 import 'package:fan_app_base/theme/fonts.dart';
+import 'package:fan_app_base/utils/ticket_utils.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -31,16 +33,7 @@ class TicketsInfoScreen extends ConsumerStatefulWidget {
 class TicketsInfoScreenState extends ConsumerState<TicketsInfoScreen> {
   late List<mtc.Ticket> _availableTickets;
   final _formKey = GlobalKey<FormState>();
-  final List<TextEditingController> _controllers = [];
   late TicketEntry ticketEntry;
-  Attendee? selectedAttendee;
-  final String attendeeType1 = "Adulto";
-  final String attendeeType2 = "Niño";
-  final String attendeeType3 = "Tercera edad";
-  final String attendeeType4 = "Discapacidad";
-  final String attendeeType2Complement = " de 3 a 12 años (-50%)";
-  final String attendeeType3Complement = " +65 años (-50%)";
-  final String attendeeType4Complement = " (-50%)";
   final dateNow = DateTime.now();
 
   @override
@@ -69,220 +62,52 @@ class TicketsInfoScreenState extends ConsumerState<TicketsInfoScreen> {
     super.initState();
   }
 
-  Future<void> _showTicketAditionModal(
-    Size size,
-    int currentValue,
-    int index,
-    mtc.Ticket ticket,
-    ColorScheme cs,
-  ) async {
-    setState(() {
-      selectedAttendee = null;
-    });
-    await showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) {
-        final List<Attendee> attendees = [
-          Attendee(
-            type: attendeeType1,
-            discount: 0,
-            finalPrice: ticket.price,
-            ticketCode: "",
-            createdAt: dateNow,
-            updatedAt: dateNow,
-            used: false,
-          ),
-          Attendee(
-            type: attendeeType2,
-            discount: 50,
-            finalPrice: ticket.price * 0.5,
-            ticketCode: "",
-            createdAt: dateNow,
-            updatedAt: dateNow,
-            used: false,
-          ),
-          Attendee(
-            type: attendeeType3,
-            discount: 50,
-            finalPrice: ticket.price * 0.5,
-            ticketCode: "",
-            createdAt: dateNow,
-            updatedAt: dateNow,
-            used: false,
-          ),
-          Attendee(
-            type: attendeeType4,
-            discount: 50,
-            finalPrice: ticket.price * 0.5,
-            ticketCode: "",
-            createdAt: dateNow,
-            updatedAt: dateNow,
-            used: false,
-          ),
-        ];
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            return SizedBox(
-              height: size.height * 0.5,
-              child: Padding(
-                padding: const EdgeInsets.all(15.0),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          ticket.section,
-                          style: robotoTitleMediumStyle(
-                            context,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const Spacer(),
-                        Text(
-                          '\$${selectedAttendee != null ? selectedAttendee!.finalPrice.toStringAsFixed(2) : 0.toStringAsFixed(2)}',
-                          style: robotoTitleMediumStyle(
-                            context,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
+  Future<void> _manageLocalityTickets(mtc.Ticket ticket) async {
+    final int ticketsMax = widget.match.company?['maxTicket'] ?? 0;
+    int currentTickets = widget.ticketsCount;
+    for (final area in ticketEntry.areas) {
+      currentTickets += area.attendees.length;
+    }
 
-                    ...attendees.map(
-                      (attendee) => Column(
-                        children: [
-                          Container(
-                            margin: const EdgeInsets.only(top: 10),
-                            decoration: BoxDecoration(
-                              color: selectedAttendee == attendee
-                                  ? cs.secondary
-                                  : Colors.transparent,
-                              borderRadius: BorderRadius.circular(30),
-                            ),
-                            child: ListTile(
-                              onTap: () => setModalState(() {
-                                selectedAttendee = attendee;
-                              }),
-                              leading: Icon(
-                                attendee.type == attendeeType1
-                                    ? Icons.person
-                                    : attendee.type == attendeeType2
-                                    ? Icons.child_care
-                                    : attendee.type == attendeeType3
-                                    ? Icons.elderly
-                                    : Icons.accessible_forward,
-                              ),
-                              title: Text(
-                                _getAttendeeTypeTitle(attendee.type),
-                                style: robotoLabelLargeStyle(
-                                  context,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                              trailing: Text(
-                                '\$${attendee.finalPrice.toStringAsFixed(2)}',
-                                style: robotoLabelLargeStyle(
-                                  context,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ),
-                          ),
-                          selectedAttendee != null
-                              ? selectedAttendee == attendee
-                                    ? _getAttendeDiscountDetails(attendee.type)
-                                    : const SizedBox()
-                              : const SizedBox(),
-                        ],
-                      ),
-                    ),
-                    const Spacer(),
-                    SizedBox(
-                      width: size.width,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: cs.primary,
-                          disabledBackgroundColor: AppTheme.lightModeGrey2,
-                        ),
-                        onPressed: selectedAttendee != null
-                            ? () {
-                                final areaIndex = ticketEntry.areas.indexWhere(
-                                  (entry) => entry.area == ticket.section,
-                                );
-                                if (areaIndex != -1) {
-                                  // Update existing ticket entry
-                                  ticketEntry.areas[areaIndex].attendees.add(
-                                    selectedAttendee!,
-                                  );
-                                } else {
-                                  // Create a new ticket entry
-                                  final areaEntry = Area(
-                                    price: ticket.price,
-                                    area: ticket.section,
-                                    attendees: [selectedAttendee!],
-                                  );
-                                  ticketEntry.areas.add(areaEntry);
-                                }
-
-                                currentValue++;
-                                _controllers[index].text = currentValue
-                                    .toString();
-
-                                setState(() {});
-
-                                Navigator.pop(context);
-                              }
-                            : null,
-
-                        child: Text(
-                          "Continuar",
-                          style: robotoLabelLargeStyle(
-                            context,
-                            fontWeight: FontWeight.w600,
-                            color: selectedAttendee != null
-                                ? AppTheme.lightModeBackground
-                                : AppTheme.lightModeGrey,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
+    // Buscar si ya existe un área para este ticket
+    final existingAreaIndex = ticketEntry.areas.indexWhere(
+      (area) => area.area == ticket.section,
     );
-  }
+    final existingArea = existingAreaIndex != -1
+        ? ticketEntry.areas[existingAreaIndex]
+        : null;
 
-  Widget _getAttendeDiscountDetails(String type) {
-    return type != attendeeType1
-        ? Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 15),
-            child: Row(
-              children: [
-                Icon(Icons.info, color: AppTheme.orange),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    type == attendeeType4
-                        ? "Se podría requerir información adicional para la validación de su entrada"
-                        : "Se solicitará su cédula de identidad para ingresar al evento",
-                    style: robotoLabelMediumStyle(
-                      context,
-                      fontWeight: FontWeight.w500,
-                      color: AppTheme.orange,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          )
-        : const SizedBox();
+    final result = await Navigator.push<Area?>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => TicketLocalityManagerScreen(
+          ticket: ticket,
+          area: existingArea,
+          maxTicketsAllowed: ticketsMax,
+          currentTotalTickets:
+              currentTickets - (existingArea?.attendees.length ?? 0),
+        ),
+      ),
+    );
+
+    if (result != null) {
+      setState(() {
+        if (existingAreaIndex != -1) {
+          if (result.attendees.isEmpty) {
+            // Si no hay asistentes, eliminar el área
+            ticketEntry.areas.removeAt(existingAreaIndex);
+          } else {
+            // Actualizar el área existente
+            ticketEntry.areas[existingAreaIndex] = result;
+          }
+        } else {
+          // Agregar nueva área solo si tiene asistentes
+          if (result.attendees.isNotEmpty) {
+            ticketEntry.areas.add(result);
+          }
+        }
+      });
+    }
   }
 
   @override
@@ -317,7 +142,11 @@ class TicketsInfoScreenState extends ConsumerState<TicketsInfoScreen> {
                 key: _formKey,
                 child: Column(
                   children: [
-                    ListView.builder(
+                    ListView.separated(
+                      separatorBuilder: (context, index) => Divider(
+                        color: AppTheme.lightModeGreyDivider,
+                        height: 25,
+                      ),
                       shrinkWrap: true,
                       padding: const EdgeInsets.all(0),
                       physics: const NeverScrollableScrollPhysics(),
@@ -325,181 +154,61 @@ class TicketsInfoScreenState extends ConsumerState<TicketsInfoScreen> {
                       itemBuilder: (context, index) {
                         final ticket = _availableTickets[index];
 
-                        if (_controllers.length <= index) {
-                          _controllers.add(TextEditingController(text: '0'));
-                        }
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8.0),
+                        // Calcular cuántas entradas hay en esta localidad
+                        // final areaIndex = ticketEntry.areas.indexWhere(
+                        //   (area) => area.area == ticket.section,
+                        // );
+                        // final ticketCount = areaIndex != -1
+                        //     ? ticketEntry.areas[areaIndex].attendees.length
+                        //     : 0;
+
+                        return InkWell(
+                          onTap: () => _manageLocalityTickets(ticket),
+                          borderRadius: BorderRadius.circular(12),
                           child: Row(
                             children: [
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    ticket.section,
-                                    style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppTheme.lightModeBlack,
-                                    ),
+                              Expanded(
+                                child: Text(
+                                  ticket.section,
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.lightModeBlack,
                                   ),
-                                  // Text(
-                                  //   '(Disponibles: ${ticket.availableQuantity})',
-                                  //   style: TextStyle(
-                                  //     fontSize: 11,
-                                  //     fontWeight: FontWeight.w400,
-                                  //     color: AppTheme.lightModeBlack.withValues(
-                                  //       alpha: 0.5,
-                                  //     ),
-                                  //   ),
-                                  // ),
-                                ],
+                                ),
                               ),
-                              Spacer(),
                               Text(
-                                '\$${ticket.price.toStringAsFixed(2)}',
+                                '${ticket.price.toStringAsFixed(2)} USD',
                                 style: TextStyle(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w500,
                                   color: AppTheme.lightModeBlack,
                                 ),
                               ),
-                              const SizedBox(width: 30),
+                              const SizedBox(width: 16),
                               Container(
                                 height: 40,
+                                width: 50,
                                 decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(50),
-                                  border: Border.all(
-                                    color: AppTheme.lightModeBlack,
-                                    width: 1,
-                                  ),
+                                  color: AppTheme.lightModeLightBlue,
+                                  borderRadius: BorderRadius.circular(20),
                                 ),
-                                child: Row(
-                                  children: [
-                                    SizedBox(
-                                      width: 40,
-                                      child: IconButton(
-                                        onPressed: () async {
-                                          final currentText =
-                                              _controllers[index].text.trim();
-                                          int currentValue =
-                                              int.tryParse(currentText) ?? 0;
-
-                                          if (currentValue > 0) {
-                                            final shouldRemove =
-                                                await GlobalWidgets.showConfirmationModal(
-                                                  context,
-                                                  title:
-                                                      "¿Eliminar la entrada?",
-                                                  content:
-                                                      "¿Estás seguro de que quieres eliminar la última\nentrada de tu lista de compras?",
-                                                  confirmText:
-                                                      "Eliminar entrada",
-                                                  height: size.height * 0.32,
-                                                );
-                                            if (shouldRemove) {
-                                              final areaIndex = ticketEntry
-                                                  .areas
-                                                  .indexWhere(
-                                                    (entry) =>
-                                                        entry.area ==
-                                                        ticket.section,
-                                                  );
-
-                                              ticketEntry
-                                                  .areas[areaIndex]
-                                                  .attendees
-                                                  .removeLast();
-                                              currentValue--;
-                                              _controllers[index].text =
-                                                  currentValue.toString();
-                                              if (ticketEntry
-                                                  .areas[areaIndex]
-                                                  .attendees
-                                                  .isEmpty) {
-                                                ticketEntry.areas.removeAt(
-                                                  areaIndex,
-                                                );
-                                              }
-
-                                              setState(() {});
-                                            }
-                                          }
-                                        },
-                                        icon: const Icon(Icons.remove),
-                                        color: AppTheme.lightModeBlack,
-                                      ),
-                                    ),
-
-                                    SizedBox(
-                                      width: 45,
-                                      child: Text(
-                                        _controllers[index].text.trim(),
-                                        textAlign: TextAlign.center,
-                                        style: TextStyle(fontSize: 14),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 40,
-                                      child: IconButton(
-                                        onPressed: () async {
-                                          final int ticketsMax =
-                                              widget
-                                                  .match
-                                                  .company?['maxTicket'] ??
-                                              0;
-
-                                          int currentTickets = 0;
-
-                                          for (final area
-                                              in ticketEntry.areas) {
-                                            currentTickets +=
-                                                area.attendees.length;
-                                            currentTickets +=
-                                                widget.ticketsCount;
-                                          }
-
-                                          if (currentTickets >= ticketsMax) {
-                                            ScaffoldMessenger.of(
-                                              context,
-                                            ).showSnackBar(
-                                              SnackBar(
-                                                backgroundColor:
-                                                    AppTheme.lightModeErrorRed,
-                                                content: Text(
-                                                  'No puedes comprar más de $ticketsMax entradas por evento',
-                                                  style: robotoStyle(
-                                                    400,
-                                                    14,
-                                                    color: Colors.white,
-                                                  ),
-                                                ),
-                                              ),
-                                            );
-                                            return;
-                                          }
-
-                                          final currentText =
-                                              _controllers[index].text.trim();
-                                          int currentValue =
-                                              int.tryParse(currentText) ?? 0;
-                                          if (currentValue <
-                                              ticket.availableQuantity) {
-                                            await _showTicketAditionModal(
-                                              size,
-                                              currentValue,
-                                              index,
-                                              ticket,
-                                              cs,
-                                            );
-                                          }
-                                        },
-                                        icon: const Icon(Icons.add),
-                                        iconSize: 20,
-                                        color: AppTheme.lightModeBlack,
-                                      ),
-                                    ),
-                                  ],
+                                child: SizedBox(
+                                  width: 40,
+                                  child: IconButton(
+                                    onPressed: () =>
+                                        _manageLocalityTickets(ticket),
+                                    icon:
+                                        TicketUtils.getTotalAttendeesInArea(
+                                              ticketEntry,
+                                              ticket.section,
+                                            ) >
+                                            0
+                                        ? Icon(Icons.edit_outlined)
+                                        : Icon(Icons.add),
+                                    iconSize: 20,
+                                    color: AppTheme.lightModeBlack,
+                                  ),
                                 ),
                               ),
                             ],
@@ -577,21 +286,6 @@ class TicketsInfoScreenState extends ConsumerState<TicketsInfoScreen> {
         ),
       ),
     );
-  }
-
-  String _getAttendeeTypeTitle(String type) {
-    switch (type) {
-      case "Adulto":
-        return type;
-      case "Niño":
-        return type + attendeeType2Complement;
-      case "Tercera edad":
-        return type + attendeeType3Complement;
-      case "Discapacidad":
-        return type + attendeeType4Complement;
-      default:
-        return type;
-    }
   }
 
   Future<void> _goToInvoiceDetails(

@@ -1,10 +1,6 @@
-import 'package:fan_app_base/helpers/notification_permission_helper.dart';
+import 'package:fan_app_base/global.dart';
 import 'package:fan_app_base/src/data/api/users/users_api_service.dart';
-import 'package:fan_app_base/src/data/cache/shared_preferences_manager.dart';
-import 'package:fan_app_base/services/notification_service.dart';
-import 'package:fan_app_base/services/shared_service.dart';
-import 'package:fan_app_base/src/presentation/providers/profile/profile_provider.dart';
-import 'package:fan_app_base/src/presentation/providers/tickets/tickets_provider.dart';
+import 'package:fan_app_base/src/presentation/providers/company/company_provider.dart';
 import 'package:fan_app_base/src/presentation/widgets/global_widgets.dart';
 import 'package:fan_app_base/theme/app_theme.dart';
 import 'package:fan_app_base/theme/fonts.dart';
@@ -43,6 +39,7 @@ class ConfirmEmailScreenState extends ConsumerState<ConfirmEmailScreen> {
       },
       child: Scaffold(
         backgroundColor: AppTheme.lightModeBackground,
+        resizeToAvoidBottomInset: false,
         appBar: AppBar(
           title: Text("Validación", style: robotoTitleLargeStyle(context)),
           centerTitle: false,
@@ -65,7 +62,9 @@ class ConfirmEmailScreenState extends ConsumerState<ConfirmEmailScreen> {
                 Center(
                   child: SizedBox(
                     height: responsive.hPercent(10),
-                    child: Image.asset('assets/images/team_logo.png'),
+                    child: Image.asset(
+                      'assets/images/${Global.clubKey}/team_logo.png',
+                    ),
                   ),
                 ),
                 SizedBox(height: responsive.hp(5)),
@@ -84,7 +83,7 @@ class ConfirmEmailScreenState extends ConsumerState<ConfirmEmailScreen> {
                         fontWeight: FontWeight.w400,
                       ),
                     ),
-                    SizedBox(height: responsive.hp(10)),
+                    SizedBox(height: responsive.hp(5)),
                     Text(
                       textAlign: TextAlign.center,
                       "[${loginData['email']}]",
@@ -93,7 +92,7 @@ class ConfirmEmailScreenState extends ConsumerState<ConfirmEmailScreen> {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    SizedBox(height: responsive.hp(10)),
+                    SizedBox(height: responsive.hp(5)),
                     Text(
                       textAlign: TextAlign.center,
                       'Por favor, revisa tu bandeja de entrada (o la carpeta de spam) y confirma que recibiste un código para restablecer tu contraseña.',
@@ -162,14 +161,17 @@ class ConfirmEmailScreenState extends ConsumerState<ConfirmEmailScreen> {
                         ),
                       ),
                       onPressed: () async {
-                        final navigatorState = Navigator.of(context);
                         if (_formKey.currentState!.validate()) {
                           setState(() {
                             _isOperationInProgress = true;
                           });
+                          final navigatorState = Navigator.of(context);
+
+                          final empresa = ref.read(companyIdProvider);
 
                           final verifyData = {
                             "email": loginData['email'],
+                            "empresa": empresa,
                             "otp": _codeController.text,
                           };
 
@@ -189,23 +191,7 @@ class ConfirmEmailScreenState extends ConsumerState<ConfirmEmailScreen> {
 
                             if (response ||
                                 message.contains("verificado con éxito")) {
-                              final loginResult = await UsersApiService.login(
-                                loginData,
-                                "es",
-                              );
-                              if (loginResult["response"] ?? false) {
-                                await onLoginSuccess(loginResult);
-                              } else {
-                                final msg =
-                                    loginResult["message"] ??
-                                    loginResult["error"] ??
-                                    "Error al intentar el inicio de sesión";
-                                await GlobalNavigator.showBasicAlert(
-                                  "Error: $msg",
-                                  "Prueba el inicio de sesión manualmente",
-                                  "Entendido",
-                                );
-                              }
+                              navigatorState.pop(true);
                             } else {
                               final msg =
                                   verificationResult["message"] ??
@@ -213,12 +199,10 @@ class ConfirmEmailScreenState extends ConsumerState<ConfirmEmailScreen> {
                                   "Error al intentar el registro";
                               await GlobalNavigator.showBasicAlert(
                                 "Error: $msg",
-                                "Prueba nuevamente",
+                                "Prueba ingresar el código nuevamente",
                                 "Entendido",
                               );
                             }
-
-                            navigatorState.popUntil((route) => route.isFirst);
                           } catch (e) {
                             await GlobalNavigator.showBasicAlert(
                               'Error al validar el código',
@@ -254,49 +238,6 @@ class ConfirmEmailScreenState extends ConsumerState<ConfirmEmailScreen> {
           ),
         ),
       ),
-    );
-  }
-
-  Future<void> onLoginSuccess(Map<String, dynamic> result) async {
-    final userData = result["data"];
-    final userExist = userData['userExist'];
-
-    welcomeMessage = 'Excelentes noticias. Te has registrado de manera exitosa';
-    buttonMessage = "Ir al inicio";
-
-    await _saveSharedPreferences(userData, userExist);
-    await NotificationPermissionHelper.promptForNotifications();
-    try {
-      await NotificationService.instance.ensureRegisteredForSignedInUser(
-        userId: SharedService.uuid,
-      );
-    } catch (_) {}
-
-    ref.invalidate(userProfileProvider);
-    ref.invalidate(ticketFilterProvider);
-  }
-
-  Future<void> _saveSharedPreferences(
-    Map<String, dynamic> userData,
-    Map<String, dynamic> userExist,
-  ) async {
-    await SharedPreferencesManager.setFields(
-      stringFields: {
-        "userUuid": userData['userId'] ?? userData['_id'],
-        "email": userData['email'] ?? "",
-        "token": userData['token'],
-        "nombres": userExist['nombres'] ?? "",
-        "apellidos": userExist['apellidos'] ?? "",
-        "uuid": userExist['_id'],
-        "tipo_documento": userExist['tipo_documento'] ?? "",
-        "num_documento": userExist['num_documento'] ?? "",
-        "celular": userExist['celular'] ?? "",
-        "tipo": userExist['tipo'] ?? "",
-        "foto": userExist['foto'] ?? "",
-        "fecha_creacion": userExist['createdAt'] ?? "",
-      },
-      intFields: {"estado": userExist['estado']},
-      boolFields: {"hasLoggedIn": true, "isLoggedIn": true},
     );
   }
 }

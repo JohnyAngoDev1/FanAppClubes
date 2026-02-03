@@ -9,6 +9,13 @@ import 'package:flutter_platform_widgets/flutter_platform_widgets.dart';
 class GlobalWidgets {
   static EdgeInsets pagePadding() {
     return const EdgeInsets.only(left: 16, right: 16, top: 8);
+    // TODO: Consider bottom padding for devices with gesture navigation
+    // return EdgeInsets.only(
+    //   left: 16,
+    //   right: 16,
+    //   top: 8,
+    //   bottom: MediaQuery.of(navigatorKey.currentContext!).viewPadding.bottom,
+    // );
   }
 
   static Future<bool> showConfirmationModal(
@@ -20,73 +27,80 @@ class GlobalWidgets {
     Widget icon = const Icon(CupertinoIcons.delete, color: Colors.red),
     double height = 200,
   }) async {
+    final cs = ColorScheme.of(context);
     return await showModalBottomSheet(
           context: context,
           shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
           ),
           builder: (context) {
-            return SizedBox(
-              height: height, //size.height * 0.35,
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  children: [
-                    icon,
-                    const SizedBox(height: 10),
-                    Text(
-                      title,
-                      style: robotoTitleMediumStyle(
-                        context,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      content,
-                      textAlign: TextAlign.center,
-                      style: robotoBodySmallStyle(
-                        context,
-                        color: Colors.grey.shade800,
-                      ),
-                    ),
-                    const Spacer(),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.lightModeBlue,
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).viewPadding.bottom,
+              ),
+              child: SizedBox(
+                height: height, //size.height * 0.35,
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    children: [
+                      icon,
+                      const SizedBox(height: 10),
+                      Text(
+                        title,
+                        style: robotoTitleMediumStyle(
+                          context,
+                          fontWeight: FontWeight.w500,
                         ),
-                        onPressed: () => Navigator.pop(context, true),
-                        child: Text(
-                          confirmText,
-                          style: robotoTitleSmallStyle(
-                            context,
-                            color: Colors.white,
-                            fontWeight: FontWeight.w500,
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        content,
+                        textAlign: TextAlign.center,
+                        style: robotoBodySmallStyle(
+                          context,
+                          color: Colors.grey.shade800,
+                        ),
+                      ),
+                      const Spacer(),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: cs.primary,
+                          ),
+                          onPressed: () => Navigator.pop(context, true),
+                          child: Text(
+                            confirmText,
+                            style: robotoTitleSmallStyle(
+                              context,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
-                      ),
 
-                      //cancel button
-                    ),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.cardsBackground,
-                        ),
-                        onPressed: () => Navigator.pop(context, false),
-                        child: Text(
-                          cancelText,
-                          style: robotoTitleSmallStyle(
-                            context,
-                            fontWeight: FontWeight.w500,
+                        //cancel button
+                      ),
+                      const SizedBox(height: 4),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: cs.secondary,
+                          ),
+                          onPressed: () => Navigator.pop(context, false),
+                          child: Text(
+                            cancelText,
+                            style: robotoTitleSmallStyle(
+                              context,
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             );

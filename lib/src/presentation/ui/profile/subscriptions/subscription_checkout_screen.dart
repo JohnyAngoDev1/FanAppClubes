@@ -1,15 +1,22 @@
-import 'dart:developer' as dev;
-
+import 'package:fan_app_base/global.dart';
+import 'package:fan_app_base/helpers/hex_color.dart';
+import 'package:fan_app_base/helpers/money_cents.dart';
 import 'package:fan_app_base/helpers/navigator_key.dart';
 import 'package:fan_app_base/helpers/purchase_types.dart';
+import 'package:fan_app_base/src/data/api/satisfaction_form/satisfaction_form_api_service.dart';
 import 'package:fan_app_base/src/data/api/subscriptions/subscriptions_api_service.dart';
+import 'package:fan_app_base/src/data/api/tickets/tickets_api_service.dart';
+import 'package:fan_app_base/src/domain/models/cross_sell_product.dart';
 import 'package:fan_app_base/src/domain/models/subscription.dart';
 import 'package:fan_app_base/src/domain/models/subscription_cart_item.dart';
+import 'package:fan_app_base/src/domain/models/ticket_entry.dart';
+import 'package:fan_app_base/src/presentation/providers/configs/configs_provider.dart';
 import 'package:fan_app_base/src/presentation/providers/profile/profile_provider.dart';
 import 'package:fan_app_base/src/presentation/ui/tickets/datafast/datafast_payment_screen.dart';
 import 'package:fan_app_base/src/presentation/ui/tickets/deUna/deuna_payment_screen.dart';
 import 'package:fan_app_base/src/presentation/widgets/global_widgets.dart';
 import 'package:fan_app_base/src/presentation/widgets/predefined_image.dart';
+import 'package:fan_app_base/src/presentation/widgets/satisfaction_survey.dart';
 import 'package:fan_app_base/theme/app_theme.dart';
 import 'package:fan_app_base/theme/fonts.dart';
 import 'package:fan_app_base/utils/global_navigator.dart';
@@ -27,10 +34,14 @@ class SubscriptionCheckoutScreen extends ConsumerStatefulWidget {
     super.key,
     required this.subscriptionCart,
     required this.subscription,
+    this.crossSellProducts,
+    this.billingData,
   });
 
   final SubscriptionCart subscriptionCart;
   final Subscription subscription;
+  final CrossSellCart? crossSellProducts;
+  final BillingData? billingData;
 
   @override
   ConsumerState<SubscriptionCheckoutScreen> createState() =>
@@ -41,18 +52,20 @@ class _SubscriptionCheckoutScreenState
     extends ConsumerState<SubscriptionCheckoutScreen> {
   SubscriptionCart get subscriptionCart => widget.subscriptionCart;
   Subscription get subscription => widget.subscription;
+  CrossSellCart? get crossSellProducts => widget.crossSellProducts;
+  BillingData? get billingData => widget.billingData;
 
   bool _purchaseSuccess = false;
   bool _isBuying = false;
   bool acceptedTerms = false;
   bool acceptedDataPolicies = false;
+  bool _surveySubmitted = false;
 
   TapGestureRecognizer get tapTermsrecognizer => TapGestureRecognizer()
     ..onTap = () {
+      final termsAndConditions = ref.watch(termsAndConditionsUrlProvider);
       try {
-        UrlLauncherUtils.launch(
-          "https://files-gear-prod.s3.us-east-1.amazonaws.com/no-borrar/Terminos+y+Condiciones+FanApp.pdf",
-        );
+        UrlLauncherUtils.launch(termsAndConditions ?? "");
       } catch (e) {
         GlobalNavigator.showBasicAlert(
           "Error",
@@ -62,155 +75,188 @@ class _SubscriptionCheckoutScreenState
       }
     };
 
+  TapGestureRecognizer get tapDataPolicyRecognizer => TapGestureRecognizer()
+    ..onTap = () {
+      final dataPolicy = ref.watch(dataPolicyUrlProvider);
+
+      try {
+        UrlLauncherUtils.launch(dataPolicy ?? "");
+      } catch (e) {
+        GlobalNavigator.showBasicAlert(
+          "Error",
+          "No se pudo abrir el enlace de términos y condiciones. Por favor, inténtalo más tarde",
+          "Aceptar",
+        );
+      }
+    };
+
+  bool isLoadingCode = false;
+  bool isInvalidCode = false;
+  String? codeErrorText;
+  final TextEditingController _codeController = TextEditingController();
+  DiscountCode? discountCode;
+
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
+    final commercialName = ref.watch(companyCommercialNameProvider);
+    final cs = Theme.of(context).colorScheme;
 
     return PopScope(
       canPop: false,
       child: Scaffold(
         backgroundColor: AppTheme.lightModeBackground,
-        appBar: AppBar(
-          centerTitle: false,
-          title: Text(
-            'Resumen de la compra',
-            style: robotoTitleLargeStyle(context),
-          ),
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back, color: Colors.black),
-            onPressed: () => Navigator.of(context).pop(),
-          ),
-          backgroundColor: AppTheme.lightModeBackground,
-        ),
-        body: Padding(
-          padding: GlobalWidgets.pagePadding(),
-          child: SingleChildScrollView(
-            child: Column(
-              children: [
-                // Header con información de la suscripción
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: widget.subscription.colorAsColor,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppTheme.lightModeBlack.withValues(alpha: 0.1),
-                        blurRadius: 5,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          widget.subscription.nombre,
-                          style: robotoTitleMediumStyle(
-                            context,
-                            fontWeight: FontWeight.w500,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      SizedBox(
-                        height: size.height * 0.07,
-                        width: size.height * 0.07,
-                        child: PredefinedImage(
-                          imgUrl: widget.subscription.logoUrl ?? "",
-                          imgId: widget.subscription.id,
-                          removeBackground: true,
-                          imgAsset: 'assets/images/team_logo.png',
-                        ),
-                      ),
-                    ],
-                  ),
+        appBar: !_purchaseSuccess
+            ? AppBar(
+                backgroundColor: AppTheme.lightModeBackground,
+                centerTitle: false,
+                title: FittedBox(child: Text('Resumen de la compra')),
+                leading: IconButton(
+                  icon: Icon(Icons.arrow_back_ios_new),
+                  onPressed: () {
+                    Navigator.pop(context);
+                  },
                 ),
-
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 15),
-                    _purchaseSuccess
-                        ? Column(
-                            children: [
-                              const SizedBox(height: 15),
-                              Icon(
-                                Icons.check_circle_outline,
-                                color: AppTheme.lightModeSuccessGreen,
-                                size: size.width * 0.175,
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                "Compra exitosa",
-                                style: robotoStyle(500, 22),
-                              ),
-                              const SizedBox(height: 5),
-                              Text(
-                                "Ya puedes ver tus credenciales de abonado",
-                                style: robotoStyle(400, 15),
-                              ),
-                              const SizedBox(height: 20),
-                              Divider(
-                                color: AppTheme.lightModeGrey2,
-                                height: 1,
-                                thickness: 1,
-                                indent: size.width * 0.05,
-                                endIndent: size.width * 0.05,
-                              ),
-                              const SizedBox(height: 20),
-
-                              SizedBox(
-                                width: size.width * 0.6,
-                                child: ElevatedButton.icon(
-                                  style: ElevatedButton.styleFrom(
-                                    shadowColor: Colors.transparent,
-                                    surfaceTintColor:
-                                        AppTheme.lightModeLightBlue,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                    backgroundColor:
-                                        AppTheme.lightModeLightBlue,
-                                  ),
-                                  onPressed: _goToProfile,
-                                  icon: Icon(FontAwesome.id_card),
-                                  label: Text(
-                                    "Volver a mi perfil",
-                                    style: robotoStyle(500, 14),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          )
-                        : const SizedBox(),
-                    const SizedBox(height: 15),
-
-                    SubscriptionPurchaseResume(
-                      subscriptionLocality: widget.subscription.nombre,
-                      subscriptionCart: subscriptionCart,
+              )
+            : AppBar(leading: const SizedBox()),
+        body: GestureDetector(
+          // hide keyboard when tapping outside
+          onTap: () => FocusScope.of(context).unfocus(),
+          child: Padding(
+            padding: GlobalWidgets.pagePadding(),
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  // Header con información de la suscripción
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: widget.subscription.colorAsColor,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppTheme.lightModeBlack.withValues(alpha: 0.1),
+                          blurRadius: 5,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-                const SizedBox(height: 30),
-
-                // Pasarelas de pago
-                !_purchaseSuccess
-                    ? Column(
-                        children: [
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              "Selecciona el método de pago",
-                              style: robotoStyle(500, 15),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            widget.subscription.nombre,
+                            style: robotoTitleMediumStyle(
+                              context,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.white,
                             ),
                           ),
-                          const SizedBox(height: 10),
-                          Padding(
-                            padding: const EdgeInsets.only(left: 8.0),
-                            child: Row(
+                        ),
+                        const SizedBox(width: 10),
+                        SizedBox(
+                          height: size.height * 0.07,
+                          width: size.height * 0.07,
+                          child: PredefinedImage(
+                            imgUrl: widget.subscription.logoUrl ?? "",
+                            imgId: widget.subscription.id,
+                            removeBackground: true,
+                            imgAsset:
+                                'assets/images/${Global.clubKey}/team_logo.png',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 15),
+                      _purchaseSuccess
+                          ? Column(
+                              children: [
+                                const SizedBox(height: 15),
+                                Icon(
+                                  Icons.check_circle_outline,
+                                  color: AppTheme.lightModeSuccessGreen,
+                                  size: size.width * 0.175,
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  "Compra exitosa",
+                                  style: robotoStyle(500, 22),
+                                ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  "Ya puedes ver tus credenciales de abonado",
+                                  style: robotoStyle(400, 15),
+                                ),
+                                const SizedBox(height: 20),
+                                Divider(
+                                  color: AppTheme.lightModeGrey2,
+                                  height: 1,
+                                  thickness: 1,
+                                  indent: size.width * 0.05,
+                                  endIndent: size.width * 0.05,
+                                ),
+                                const SizedBox(height: 20),
+
+                                SizedBox(
+                                  width: size.width * 0.6,
+                                  child: ElevatedButton.icon(
+                                    style: ElevatedButton.styleFrom(
+                                      shadowColor: Colors.transparent,
+                                      surfaceTintColor:
+                                          AppTheme.lightModeLightBlue,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(20),
+                                      ),
+                                      backgroundColor: cs.secondary,
+                                    ),
+                                    onPressed: _goToProfile,
+                                    icon: Icon(FontAwesome.id_card),
+                                    label: Text(
+                                      "Volver a mi perfil",
+                                      style: robotoStyle(500, 14),
+                                    ),
+                                  ),
+                                ),
+                                // Survey section
+                                if (!_surveySubmitted)
+                                  SatisfactionSurvey(
+                                    onSubmit: _handleSurveySubmit,
+                                  ),
+                              ],
+                            )
+                          : const SizedBox(),
+                      const SizedBox(height: 15),
+
+                      SubscriptionPurchaseResume(
+                        subscriptionLocality: widget.subscription.nombre,
+                        subscriptionCart: subscriptionCart,
+                        subscription: subscription,
+                        crossSellProducts: crossSellProducts,
+                        // onDiscountCodeTap: _showDiscountCodeModal,
+                        discountCode: discountCode,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 30),
+
+                  // Pasarelas de pago
+                  !_purchaseSuccess
+                      ? Column(
+                          children: [
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                "Selecciona el método de pago",
+                                style: robotoStyle(500, 15),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
                               children: [
                                 Checkbox(
                                   activeColor: AppTheme.lightModeBlue,
@@ -243,7 +289,7 @@ class _SubscriptionCheckoutScreenState
                                           recognizer: tapTermsrecognizer,
                                         ),
                                         TextSpan(
-                                          text: " de Sociedad Deportivo Quito",
+                                          text: " de $commercialName",
                                           style: robotoLabelMediumStyle(
                                             context,
                                             fontWeight: FontWeight.w400,
@@ -255,10 +301,7 @@ class _SubscriptionCheckoutScreenState
                                 ),
                               ],
                             ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.only(left: 8.0),
-                            child: Row(
+                            Row(
                               children: [
                                 Checkbox(
                                   activeColor: AppTheme.lightModeBlue,
@@ -289,10 +332,10 @@ class _SubscriptionCheckoutScreenState
                                                 TextDecoration.underline,
                                             fontWeight: FontWeight.w500,
                                           ),
-                                          recognizer: tapTermsrecognizer,
+                                          recognizer: tapDataPolicyRecognizer,
                                         ),
                                         TextSpan(
-                                          text: " de Sociedad Deportivo Quito",
+                                          text: " de $commercialName",
                                           style: robotoLabelMediumStyle(
                                             context,
                                             fontWeight: FontWeight.w400,
@@ -304,95 +347,300 @@ class _SubscriptionCheckoutScreenState
                                 ),
                               ],
                             ),
-                          ),
-                          const SizedBox(height: 20),
-                          !_isBuying
-                              ? Column(
-                                  children: [
-                                    Opacity(
-                                      opacity:
-                                          (!acceptedTerms ||
-                                              !acceptedDataPolicies)
-                                          ? 0.5
-                                          : 1,
-                                      child: ListTile(
-                                        minTileHeight: 75,
-                                        tileColor: AppTheme.lightModeLightBlue,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            20,
+                            const SizedBox(height: 20),
+                            !_isBuying
+                                ? Column(
+                                    children: [
+                                      Opacity(
+                                        opacity:
+                                            (!acceptedTerms ||
+                                                !acceptedDataPolicies)
+                                            ? 0.5
+                                            : 1,
+                                        child: ListTile(
+                                          minTileHeight: 75,
+                                          tileColor: cs.secondary,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              20,
+                                            ),
+                                          ),
+                                          onTap: () => _buySubscriptions(
+                                            PurchaseType.creditCard,
+                                          ),
+                                          leading: SizedBox(
+                                            width: 50,
+                                            child: Icon(
+                                              Icons.credit_card,
+                                              size: size.width * 0.1,
+                                              color: AppTheme
+                                                  .lightModePrimaryColor,
+                                            ),
+                                          ),
+                                          title: Text(
+                                            'Tarjeta de crédito o débito',
+                                            style: robotoStyle(500, 15),
+                                          ),
+                                          trailing: Icon(
+                                            Icons.arrow_right_sharp,
                                           ),
                                         ),
-                                        onTap: () => _buySubscriptions(
-                                          PurchaseType.creditCard,
-                                        ),
-                                        leading: SizedBox(
-                                          width: 50,
-                                          child: Icon(
-                                            Icons.credit_card,
-                                            size: size.width * 0.1,
-                                            color:
-                                                AppTheme.lightModePrimaryColor,
-                                          ),
-                                        ),
-                                        title: Text(
-                                          'Tarjeta de crédito o débito',
-                                          style: robotoStyle(500, 15),
-                                        ),
-                                        trailing: Icon(Icons.arrow_right_sharp),
                                       ),
-                                    ),
-                                    const SizedBox(height: 10),
+                                      const SizedBox(height: 10),
 
-                                    Opacity(
-                                      opacity:
-                                          (!acceptedTerms ||
-                                              !acceptedDataPolicies)
-                                          ? 0.5
-                                          : 1,
-                                      child: ListTile(
-                                        minTileHeight: 75,
-                                        tileColor: AppTheme.lightModeLightBlue,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            20,
+                                      Opacity(
+                                        opacity:
+                                            (!acceptedTerms ||
+                                                !acceptedDataPolicies)
+                                            ? 0.5
+                                            : 1,
+                                        child: ListTile(
+                                          minTileHeight: 75,
+                                          tileColor: cs.secondary,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(
+                                              20,
+                                            ),
+                                          ),
+                                          onTap: () => _buySubscriptions(
+                                            PurchaseType.deUna,
+                                          ),
+                                          leading: SizedBox(
+                                            width: 50,
+                                            child: Image.asset(
+                                              'assets/images/deuna.png',
+                                            ),
+                                          ),
+                                          title: Text(
+                                            'Deuna',
+                                            style: robotoStyle(500, 15),
+                                          ),
+                                          trailing: Icon(
+                                            Icons.arrow_right_sharp,
                                           ),
                                         ),
-                                        onTap: () => _buySubscriptions(
-                                          PurchaseType.deUna,
-                                        ),
-                                        leading: SizedBox(
-                                          width: 50,
-                                          child: Image.asset(
-                                            'assets/images/deuna.png',
-                                          ),
-                                        ),
-                                        title: Text(
-                                          'Deuna',
-                                          style: robotoStyle(500, 15),
-                                        ),
-                                        trailing: Icon(Icons.arrow_right_sharp),
                                       ),
-                                    ),
-                                    const SizedBox(height: 20),
-                                  ],
-                                )
-                              : Center(
-                                  child:
-                                      GlobalWidgets.circularProgressIndicator(
-                                        color: AppTheme.lightModeBlue,
-                                        radius: 30,
-                                      ),
-                                ),
-                        ],
-                      )
-                    : const SizedBox(),
-                const SizedBox(height: 20),
-              ],
+                                      const SizedBox(height: 20),
+                                    ],
+                                  )
+                                : Center(
+                                    child:
+                                        GlobalWidgets.circularProgressIndicator(
+                                          color: AppTheme.lightModeBlue,
+                                          radius: 30,
+                                        ),
+                                  ),
+                          ],
+                        )
+                      : const SizedBox(),
+                  const SizedBox(height: 20),
+                ],
+              ),
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Future<void> _handleSurveySubmit(int rating, String comment) async {
+    final result = await SatisfactionFormApiService().submitSatisfactionForm(
+      rating,
+      comment,
+      SubmissionType.abono,
+    );
+
+    if (result["response"] ?? result["status"] ?? false) {
+      ScaffoldMessenger.of(navigatorKey.currentContext!).showSnackBar(
+        SnackBar(
+          backgroundColor: AppTheme.lightModeSuccessGreen,
+          content: Text(
+            '¡Gracias por tu feedback!',
+            style: robotoStyle(400, 14, color: Colors.white),
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+      setState(() {
+        _surveySubmitted = true;
+      });
+    } else {
+      ScaffoldMessenger.of(navigatorKey.currentContext!).showSnackBar(
+        SnackBar(
+          backgroundColor: AppTheme.lightModeErrorRed,
+          content: Text(
+            'Error al enviar la encuesta. Por favor, inténtalo de nuevo más tarde.',
+            style: robotoStyle(400, 14, color: Colors.white),
+          ),
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
+  Future<void> _showDiscountCodeModal() async {
+    await showModalBottomSheet(
+      context: context,
+      backgroundColor: AppTheme.lightModeBackground,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) {
+        final size = MediaQuery.sizeOf(context);
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).viewInsets.bottom,
+              ),
+              child: SingleChildScrollView(
+                child: SizedBox(
+                  height: size.height * 0.3,
+                  child: Padding(
+                    padding: const EdgeInsets.all(15.0),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              "Añadir código de descuento",
+                              style: robotoStyle(500, 18),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.close),
+                              onPressed: () {
+                                Navigator.pop(context);
+                              },
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 15),
+                        TextFormField(
+                          keyboardType: TextInputType.text,
+                          style: robotoStyle(400, 14),
+                          controller: _codeController,
+                          decoration: InputDecoration(
+                            prefixIcon: Icon(
+                              Icons.local_activity,
+                              color: hexOrRGBToColor("#7F8083"),
+                            ),
+                            suffixIcon: isInvalidCode
+                                ? Icon(
+                                    Icons.error,
+                                    color: AppTheme.lightModeErrorRed,
+                                  )
+                                : null,
+                            labelText: 'Código de descuento',
+                            labelStyle: robotoStyle(400, 14),
+                            hintText: 'K2345UJ',
+                            hintStyle: robotoStyle(300, 14),
+                            errorText: codeErrorText,
+                            enabledBorder: OutlineInputBorder(
+                              borderSide: BorderSide(
+                                color: Colors.grey.shade900,
+                                width: 0.5,
+                              ),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderSide: BorderSide(
+                                color: Colors.grey.shade900,
+                                width: 1,
+                              ),
+                            ),
+                            errorBorder: OutlineInputBorder(
+                              borderSide: BorderSide(
+                                color: AppTheme.lightModeErrorRed,
+                                width: 0.5,
+                              ),
+                            ),
+                            focusedErrorBorder: OutlineInputBorder(
+                              borderSide: BorderSide(
+                                color: AppTheme.lightModeErrorRed,
+                                width: 0.5,
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        const Spacer(),
+                        SizedBox(
+                          width: size.width,
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppTheme.lightModeBlue,
+                              disabledBackgroundColor: AppTheme.lightModeGrey2,
+                            ),
+                            onPressed: () async {
+                              final navigatorState = Navigator.of(context);
+                              setModalState(() {
+                                isLoadingCode = true;
+                                isInvalidCode = false;
+                                codeErrorText = null;
+                              });
+
+                              final result =
+                                  await TicketsApiService.validateDiscountCode(
+                                    _codeController.text,
+                                    _getPurchaseTotal(
+                                      subscriptionCart,
+                                      crossSellProducts,
+                                    ),
+                                  );
+
+                              final isValid =
+                                  (result["status"] ?? true) == true;
+
+                              if (!isValid) {
+                                setModalState(() {
+                                  isInvalidCode = true;
+                                  codeErrorText = "El código no es válido";
+                                  isLoadingCode = false;
+                                });
+                              } else {
+                                setModalState(() {
+                                  isLoadingCode = false;
+                                  isInvalidCode = false;
+                                  codeErrorText = null;
+                                });
+                                final discount = double.parse(
+                                  result["descuento"].toString(),
+                                );
+                                discountCode = DiscountCode(
+                                  codigo: _codeController.text,
+                                  descuento: discount,
+                                );
+                                _codeController.clear();
+                                setState(() {});
+                                navigatorState.pop();
+                              }
+                            },
+                            child: !isLoadingCode
+                                ? Text(
+                                    "Validar y continuar",
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      color: AppTheme.lightModeBackground,
+                                    ),
+                                  )
+                                : GlobalWidgets.circularProgressIndicator(
+                                    color: AppTheme.lightModeBackground,
+                                    radius: 20,
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 
@@ -402,29 +650,90 @@ class _SubscriptionCheckoutScreenState
         _isBuying = true;
       });
 
-      // Calcular el total de la compra incluyendo IVA del 15%
-      num purchaseTotal = _getPurchaseTotal(subscriptionCart);
+      // Calcular el subtotal en centavos
+      int subtotalCents = subscriptionCart.totalPriceCents;
+      if (crossSellProducts != null && crossSellProducts!.isNotEmpty) {
+        subtotalCents += crossSellProducts!.totalCents;
+      }
 
-      num iva = purchaseTotal * 0.15;
-      num totalConIva = purchaseTotal + iva;
-      dev.log(
-        "Subtotal: $purchaseTotal, IVA (15%): $iva, Total con IVA: $totalConIva",
+      // Aplicar descuento por código ANTES del IVA
+      int codeDiscountCents = 0;
+      if (discountCode != null) {
+        final discountBps = (discountCode!.descuento * 100)
+            .toInt(); // 15% -> 1500 bps
+        codeDiscountCents =
+            ((subtotalCents * discountBps) + 5000) ~/ 10000; // half-up
+      }
+      int subtotalAfterDiscountCents = subtotalCents - codeDiscountCents;
+
+      // Calcular IVA sobre el subtotal después del descuento (15% = 1500 bps)
+      int ivaCents = vatCentsOnTotal(
+        subtotalCents: subtotalAfterDiscountCents,
+        vatBps: 1500,
       );
+      int totalConIvaCents = subtotalAfterDiscountCents + ivaCents;
+
+      // Convertir a doubles solo para enviar a la API
+      double subtotal = doubleFromCents(subtotalCents);
+      double codeDiscount = doubleFromCents(codeDiscountCents);
+      double iva = doubleFromCents(ivaCents);
+      double totalConIva = doubleFromCents(totalConIvaCents);
 
       final subscriptionCartJson = subscriptionCart.toJson();
 
-      final subscriptionsData = List<Map<String, dynamic>>.from(
+      final abonadosData = List<Map<String, dynamic>>.from(
         subscriptionCartJson['individualSubscriptions'],
       );
 
-      // dev.log("Datos de suscripciones a enviar: $subscriptionsData");
+      // Construir la lista de productos para enviar a la API
+      final productsData = <Map<String, dynamic>>[];
+
+      if (crossSellProducts != null && crossSellProducts!.isNotEmpty) {
+        for (final product in crossSellProducts!.products) {
+          if (product.variantId != null) {
+            // Producto con variante
+            productsData.add({
+              'productId': product.productId,
+              'variantId': product.variantId,
+              'quantity': product.quantity,
+            });
+          } else {
+            // Producto simple
+            productsData.add({
+              'productId': product.productId,
+              'quantity': product.quantity,
+            });
+          }
+        }
+      }
+
+      final subscriptionData = {
+        'abonados': abonadosData,
+        'products': productsData,
+        'logic': 'i',
+        "billingData": billingData?.toJson(),
+        "discountCode": discountCode?.toJson(),
+        "total": totalConIva,
+        "subtotal": subtotal,
+        "finalDescuento": codeDiscount,
+        "iva": iva,
+      };
+      // dev.log(
+      //   "Datos de suscripciones a enviar: ${jsonEncode(subscriptionData)}",
+      // );
       // return;
 
       final result = await SubscriptionsApiService.addSubscriptions(
-        subscriptionsData,
+        subscriptionData,
       );
 
       if (result["response"] ?? result["status"] ?? false) {
+        // just for testing purposes
+        // setState(() {
+        //   _isBuying = false;
+        //   _purchaseSuccess = true;
+        // });
+        // return;
         // final resultData = result["data"];
         final String loteId = result["lote_id"] ?? '';
         // final String idAbonado = resultData["_id"] ?? '';
@@ -436,11 +745,11 @@ class _SubscriptionCheckoutScreenState
         final token = prefs.getString('token') ?? '';
         switch (purchaseType) {
           case PurchaseType.creditCard:
-            await _goToDatafastPayment(loteId, token);
+            await _goToDatafastPayment(loteId, token, totalConIva);
             break;
 
           case PurchaseType.deUna:
-            await _goToDeUnaPayment(loteId);
+            await _goToDeUnaPayment(loteId, totalConIva);
             break;
 
           default:
@@ -469,13 +778,17 @@ class _SubscriptionCheckoutScreenState
     }
   }
 
-  Future<void> _goToDatafastPayment(String loteId, String token) async {
+  Future<void> _goToDatafastPayment(
+    String loteId,
+    String token,
+    double total,
+  ) async {
     final navigatorState = Navigator.of(context);
     final result = await navigatorState.push(
       MaterialPageRoute(
         builder: (context) => DatafastPaymentScreen(
           serviceLabel: 'id_abonado',
-          total: _getPurchaseTotal(subscriptionCart),
+          total: total,
           serviceId: loteId,
           token: token,
         ),
@@ -513,7 +826,7 @@ class _SubscriptionCheckoutScreenState
     }
   }
 
-  Future<void> _goToDeUnaPayment(String loteId) async {
+  Future<void> _goToDeUnaPayment(String loteId, double total) async {
     final navigatorState = Navigator.of(context);
     final result = await SubscriptionsApiService.requestDeUnaPayment(
       'id_abonado',
@@ -526,11 +839,8 @@ class _SubscriptionCheckoutScreenState
 
       final deUnaResult = await navigatorState.push(
         MaterialPageRoute(
-          builder: (context) => DeUnaPaymentScreen(
-            data: data,
-            isAbonado: true,
-            total: _getPurchaseTotal(subscriptionCart),
-          ),
+          builder: (context) =>
+              DeUnaPaymentScreen(data: data, isAbonado: true, total: total),
         ),
       );
       if (deUnaResult != null) {
@@ -571,16 +881,23 @@ class _SubscriptionCheckoutScreenState
     }
   }
 
-  double _getPurchaseTotal(SubscriptionCart cart) {
-    double total = 0;
-    for (final item in cart.items) {
-      total += item.precio * item.cantidad;
+  double _getPurchaseTotal(
+    SubscriptionCart cart,
+    CrossSellCart? crossSellProducts,
+  ) {
+    int totalCents = cart.totalPriceCents;
+
+    if (crossSellProducts != null && crossSellProducts.isNotEmpty) {
+      totalCents += crossSellProducts.totalCents;
     }
-    return total;
+
+    return doubleFromCents(totalCents);
   }
 
   void _goToProfile() {
     final navigatorState = Navigator.of(context);
+    //TODO: Revisar si es necesario invalidar otros providers
+    ref.invalidate(userUuidProvider);
     ref.invalidate(userProfileProvider);
     navigatorState.popUntil((route) => route.isFirst);
   }

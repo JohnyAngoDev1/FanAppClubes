@@ -1,5 +1,8 @@
 import 'package:fan_app_base/src/domain/models/match.dart' as mtch;
 import 'package:fan_app_base/src/presentation/providers/company/company_provider.dart';
+import 'package:fan_app_base/src/presentation/providers/configs/configs_provider.dart';
+import 'package:fan_app_base/src/presentation/providers/profile/profile_provider.dart';
+import 'package:fan_app_base/src/presentation/ui/profile/subscriptions/subscriptions_screen.dart';
 import 'package:fan_app_base/src/presentation/widgets/global_widgets.dart';
 import 'package:fan_app_base/src/presentation/widgets/match_card.dart';
 import 'package:fan_app_base/src/presentation/widgets/predefined_image.dart';
@@ -11,6 +14,7 @@ import 'package:fan_app_base/utils/url_launcher_utils.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:icons_plus/icons_plus.dart';
 
 class CalendarView extends ConsumerStatefulWidget {
   const CalendarView({super.key, required this.matches});
@@ -49,8 +53,7 @@ class CalendarViewState extends ConsumerState<CalendarView> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (context) {
-        final currentYear = now.year;
-        final years = List.generate(11, (index) => currentYear - 0 + index);
+        final years = List.generate(11, (index) => 2025 + index);
 
         int selectedYear = referenceDate.year;
 
@@ -179,6 +182,13 @@ class CalendarViewState extends ConsumerState<CalendarView> {
     // final cs = Theme.of(context).colorScheme;
     final size = MediaQuery.sizeOf(context);
     final responsive = Responsive(context);
+    final subscriberTitle = ref.watch(subscriberTitleProvider);
+    final subscriberDescription = ref.watch(subscriberDescriptionProvider);
+    final userUuidAsync = ref.watch(userUuidProvider);
+    final cs = Theme.of(context).colorScheme;
+    final companySubscriptionsEnabled = ref.watch(
+      companySubscriptionsEnabledProvider,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -236,6 +246,109 @@ class CalendarViewState extends ConsumerState<CalendarView> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Mostrar el contenedor de suscripción solo si hay sesión activa
+            userUuidAsync.when(
+              data: (uuid) {
+                if (uuid.isEmpty || !companySubscriptionsEnabled) {
+                  return const SizedBox.shrink();
+                }
+                return Container(
+                  height: 100,
+                  decoration: BoxDecoration(
+                    color: AppTheme.cardsBackground,
+                    borderRadius: BorderRadius.circular(10),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.15),
+                        blurRadius: 1,
+                        offset: const Offset(0, 0),
+                      ),
+                    ],
+                  ),
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              subscriberTitle ?? "¿Aún no eres abonado?",
+                              style: robotoLabelMediumStyle(
+                                context,
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.lightModePrimaryColor,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              maxLines: 1,
+                              subscriberDescription ??
+                                  "Compra tu abono y apoya a tu equipo",
+                              textAlign: TextAlign.justify,
+                              style: robotoLabelLargeStyle(
+                                context,
+
+                                color: AppTheme.lightModeGrey,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            GestureDetector(
+                              onTap: () async {
+                                final userProvider = ref.read(
+                                  userProfileProvider,
+                                );
+                                await userProvider.when(
+                                  data: (user) {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            SubscriptionsScreen(userData: user),
+                                      ),
+                                    );
+                                  },
+                                  loading: () {},
+                                  error: (error, stackTrace) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          'Error al cargar usuario: $error',
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                );
+                              },
+                              child: Text(
+                                "Comprar abono",
+                                style: robotoLabelLargeStyle(
+                                  context,
+                                  color: AppTheme.lightModeBlueEmphasis,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 8.0),
+                        child: Icon(
+                          FontAwesome.id_card,
+                          color: AppTheme.lightModeBlack,
+                          size: 50,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+              loading: () => const SizedBox(),
+              error: (_, _) => const SizedBox(),
+            ),
+            const SizedBox(height: 8),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -512,10 +625,10 @@ class CalendarViewState extends ConsumerState<CalendarView> {
                                         Colors.transparent,
                                       ),
                                       surfaceTintColor: WidgetStatePropertyAll(
-                                        AppTheme.lightModeLightBlue,
+                                        cs.secondary,
                                       ),
                                       backgroundColor: WidgetStatePropertyAll(
-                                        AppTheme.lightModeLightBlue,
+                                        cs.secondary,
                                       ),
                                     ),
                                     label: Text(

@@ -1,3 +1,4 @@
+import 'package:fan_app_base/global.dart';
 import 'package:fan_app_base/helpers/navigator_key.dart';
 import 'package:fan_app_base/src/data/api/tickets/tickets_api_service.dart';
 import 'package:fan_app_base/src/presentation/widgets/global_widgets.dart';
@@ -162,7 +163,7 @@ class DeUnaPaymentScreenState extends State<DeUnaPaymentScreen> {
                 data: _data['deeplink'] ?? '',
                 // decoration: const PrettyQrDecoration(
                 //   image: PrettyQrDecorationImage(
-                //     image: AssetImage('assets/images/team_logo.png'),
+                //     image: AssetImage('assets/images/${Global.clubKey}/team_logo.png'),
                 //   ),
                 // ),
               ),
@@ -217,6 +218,7 @@ class DeUnaPaymentScreenState extends State<DeUnaPaymentScreen> {
                                     _data['transactionId'] ?? '',
                                 "idType": "0",
                                 "abonado": widget.isAbonado,
+                                'ruc': Global.clubRuc,
                               };
 
                               final result =

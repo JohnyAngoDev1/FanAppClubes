@@ -51,6 +51,8 @@ class SubscriberInfoScreenState extends ConsumerState<SubscriberInfoScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+
     return Scaffold(
       backgroundColor: AppTheme.lightModeBackground,
       appBar: AppBar(
@@ -261,7 +263,7 @@ class SubscriberInfoScreenState extends ConsumerState<SubscriberInfoScreen> {
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     fixedSize: const Size(225, 50),
-                    backgroundColor: AppTheme.lightModeBlue,
+                    backgroundColor: cs.primary,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(30),
                     ),

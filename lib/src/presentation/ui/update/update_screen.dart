@@ -1,4 +1,5 @@
 import 'dart:developer';
+import 'package:fan_app_base/global.dart';
 import 'package:fan_app_base/helpers/navigator_key.dart';
 import 'package:fan_app_base/services/shared_service.dart';
 import 'package:fan_app_base/src/presentation/widgets/global_widgets.dart';
@@ -58,7 +59,10 @@ class _HomeScreenState extends State<UpdateScreen> {
                 ),
               ),
               const SizedBox(height: 20),
-              Image.asset('assets/images/team_logo.png', height: 175),
+              Image.asset(
+                'assets/images/${Global.clubKey}/team_logo.png',
+                height: 175,
+              ),
               const SizedBox(height: 20),
               Text(
                 'Versión de la tienda',

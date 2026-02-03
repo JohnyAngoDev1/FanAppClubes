@@ -1,6 +1,8 @@
+import 'package:fan_app_base/global.dart';
 import 'package:fan_app_base/helpers/hex_color.dart';
 import 'package:fan_app_base/helpers/navigator_key.dart';
 import 'package:fan_app_base/src/data/api/users/users_api_service.dart';
+import 'package:fan_app_base/src/presentation/providers/company/company_provider.dart';
 import 'package:fan_app_base/src/presentation/widgets/global_widgets.dart';
 import 'package:fan_app_base/theme/app_theme.dart';
 import 'package:fan_app_base/theme/fonts.dart';
@@ -66,7 +68,9 @@ class ConfirmCodePassScreenState extends ConsumerState<ConfirmCodePassScreen> {
                 Center(
                   child: SizedBox(
                     height: responsive.hPercent(10),
-                    child: Image.asset('assets/images/team_logo.png'),
+                    child: Image.asset(
+                      'assets/images/${Global.clubKey}/team_logo.png',
+                    ),
                   ),
                 ),
                 SizedBox(height: responsive.hp(5)),
@@ -331,9 +335,13 @@ class ConfirmCodePassScreenState extends ConsumerState<ConfirmCodePassScreen> {
                                             setState(() {
                                               _isOperationInProgress = true;
                                             });
+                                            final empresa = ref.read(
+                                              companyIdProvider,
+                                            );
 
                                             final confirmData = {
                                               "email": widget.email,
+                                              "empresa": empresa,
                                               "password":
                                                   _passwordController.text,
                                               "code": _codeController.text,
@@ -357,9 +365,6 @@ class ConfirmCodePassScreenState extends ConsumerState<ConfirmCodePassScreen> {
                                                   _success = true;
                                                 });
                                               } else {
-                                                setState(() {
-                                                  _success = false;
-                                                });
                                                 ScaffoldMessenger.of(
                                                   navigatorKey.currentContext!,
                                                 ).showSnackBar(

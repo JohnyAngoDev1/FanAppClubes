@@ -1,1 +1,30 @@
-{"flutter":{"platforms":{"android":{"default":{"projectId":"fan-app-cuencajrs","appId":"1:790175186969:android:12e06f80763e90fb312a88","fileOutput":"android/app/google-services.json"}},"ios":{"default":{"projectId":"fan-app-cuencajrs","appId":"1:790175186969:ios:b8279c1d1c82fdf8312a88","uploadDebugSymbols":true,"fileOutput":"ios/Runner/GoogleService-Info.plist"}},"dart":{"lib/firebase_options.dart":{"projectId":"fan-app-cuencajrs","configurations":{"android":"1:790175186969:android:12e06f80763e90fb312a88","ios":"1:790175186969:ios:b8279c1d1c82fdf8312a88"}}}}}}
+{
+    "flutter": {
+        "platforms": {
+            "android": {
+                "default": {
+                    "projectId": "fan-app-cuencajrs",
+                    "appId": "1:790175186969:android:12e06f80763e90fb312a88",
+                    "fileOutput": "android/app/google-services.json"
+                }
+            },
+            "ios": {
+                "default": {
+                    "projectId": "fan-app-cuencajrs",
+                    "appId": "1:790175186969:ios:b8279c1d1c82fdf8312a88",
+                    "uploadDebugSymbols": true,
+                    "fileOutput": "ios/Runner/GoogleService-Info.plist"
+                }
+            },
+            "dart": {
+                "lib/firebase_options.dart": {
+                    "projectId": "fan-app-cuencajrs",
+                    "configurations": {
+                        "android": "1:790175186969:android:12e06f80763e90fb312a88",
+                        "ios": "1:790175186969:ios:b8279c1d1c82fdf8312a88"
+                    }
+                }
+            }
+        }
+    }
+}

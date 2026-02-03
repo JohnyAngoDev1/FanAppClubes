@@ -1,9 +1,9 @@
 class ApiConstants {
   //? DEV
-  static const String apiUrl = "https://api-fanapp-dev.magdata.com.ec";
+  // static const String apiUrl = "https://api-fanapp-dev.magdata.com.ec";
 
   //? PROD
-  // static const String apiUrl = "https://api-fanapp.magdata.com.ec";
+  static const String apiUrl = "https://api-fanapp.magdata.com.ec";
 
   static const String customToken =
       "aswsasHKHVHw21321VKsdssad213421BKJKJBK5%%sdsh3sds2&d23234324fsdfdsfsddfdsfBKHKd342esBMKHBs";
@@ -85,4 +85,9 @@ class ApiConstants {
   static const String subscriptionsUrl = '$apiUrl/abono';
   static const String subscriberUrl = '$apiUrl/abonado';
   static const String buySubscriptionsUrl = '$subscriberUrl/comprar-abonados';
+
+  /*
+    * SATISFACTION SURVEY ENDPOINTS
+  */
+  static const String satisfactionSurveyUrl = '$apiUrl/form-satisfaccion';
 }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:fan_app_base/global.dart';
 import 'package:fan_app_base/helpers/hex_color.dart';
 import 'package:fan_app_base/helpers/navigator_key.dart';
 import 'package:fan_app_base/src/data/api/users/users_api_service.dart';
@@ -90,7 +91,9 @@ class ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                 Center(
                   child: SizedBox(
                     height: responsive.hPercent(10),
-                    child: Image.asset('assets/images/team_logo.png'),
+                    child: Image.asset(
+                      'assets/images/${Global.clubKey}/team_logo.png',
+                    ),
                   ),
                 ),
                 SizedBox(height: responsive.hp(5)),

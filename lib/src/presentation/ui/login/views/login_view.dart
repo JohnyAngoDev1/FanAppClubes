@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:fan_app_base/global.dart';
 import 'package:fan_app_base/helpers/hex_color.dart';
 import 'package:fan_app_base/helpers/navigator_key.dart';
 import 'package:fan_app_base/helpers/notification_permission_helper.dart';
@@ -9,6 +10,7 @@ import 'package:fan_app_base/src/data/api/users/users_api_service.dart';
 import 'package:fan_app_base/src/data/cache/shared_preferences_manager.dart';
 import 'package:fan_app_base/src/domain/models/device.dart';
 import 'package:fan_app_base/src/presentation/providers/company/company_provider.dart';
+import 'package:fan_app_base/src/presentation/providers/configs/configs_provider.dart';
 import 'package:fan_app_base/src/presentation/providers/profile/profile_provider.dart';
 import 'package:fan_app_base/src/presentation/providers/tickets/tickets_provider.dart';
 import 'package:fan_app_base/src/presentation/ui/login/screens/forgot_password_screen.dart';
@@ -20,6 +22,7 @@ import 'package:fan_app_base/theme/app_theme.dart';
 import 'package:fan_app_base/theme/fonts.dart';
 import 'package:fan_app_base/utils/global_navigator.dart';
 import 'package:fan_app_base/utils/responsive.dart';
+import 'package:fan_app_base/utils/url_launcher_utils.dart';
 import 'package:fan_app_base/utils/validator.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -79,7 +82,9 @@ class LoginViewState extends ConsumerState<LoginView> {
               Center(
                 child: SizedBox(
                   height: responsive.hPercent(10),
-                  child: Image.asset('assets/images/team_logo.png'),
+                  child: Image.asset(
+                    'assets/images/${Global.clubKey}/team_logo.png',
+                  ),
                 ),
               ),
               SizedBox(height: responsive.hp(5)),
@@ -293,7 +298,7 @@ class LoginViewState extends ConsumerState<LoginView> {
                     SizedBox(height: responsive.hp(10)),
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.lightModeButtonsSecondary,
+                        backgroundColor: cs.secondary,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 30,
                           vertical: 10,
@@ -317,8 +322,7 @@ class LoginViewState extends ConsumerState<LoginView> {
                               const SizedBox(height: 5),
                               ElevatedButton.icon(
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor:
-                                      AppTheme.lightModeButtonsSecondary,
+                                  backgroundColor: cs.secondary,
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 30,
                                     vertical: 10,
@@ -342,7 +346,7 @@ class LoginViewState extends ConsumerState<LoginView> {
                     const SizedBox(height: 5),
                     ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.lightModeButtonsSecondary,
+                        backgroundColor: cs.secondary,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 30,
                           vertical: 10,
@@ -379,7 +383,28 @@ class LoginViewState extends ConsumerState<LoginView> {
                           children: [
                             InkWell(
                               onTap: () {
-                                // Navigator.pushNamed(context, '/terms-and-conditions');
+                                final termsAndConditions = ref.watch(
+                                  termsAndConditionsUrlProvider,
+                                );
+
+                                if (termsAndConditions == null) {
+                                  GlobalNavigator.showBasicAlert(
+                                    "Error",
+                                    "El enlace de términos y condiciones no está disponible en este momento.",
+                                    "Ok",
+                                  );
+                                  return;
+                                }
+
+                                try {
+                                  UrlLauncherUtils.launch(termsAndConditions);
+                                } catch (e) {
+                                  GlobalNavigator.showBasicAlert(
+                                    "Error",
+                                    "No se pudo abrir el enlace de términos y condiciones.",
+                                    "Ok",
+                                  );
+                                }
                               },
                               child: Text(
                                 'Términos y condiciones',
@@ -394,7 +419,28 @@ class LoginViewState extends ConsumerState<LoginView> {
                             Text(' y ', style: robotoStyle(300, 12)),
                             InkWell(
                               onTap: () {
-                                // Navigator.pushNamed(context, '/privacy-policy');
+                                final dataPolicy = ref.watch(
+                                  dataPolicyUrlProvider,
+                                );
+
+                                if (dataPolicy == null) {
+                                  GlobalNavigator.showBasicAlert(
+                                    "Error",
+                                    "El enlace de política de privacidad no está disponible en este momento.",
+                                    "Ok",
+                                  );
+                                  return;
+                                }
+
+                                try {
+                                  UrlLauncherUtils.launch(dataPolicy);
+                                } catch (e) {
+                                  GlobalNavigator.showBasicAlert(
+                                    "Error",
+                                    "No se pudo abrir el enlace de política de privacidad.",
+                                    "Ok",
+                                  );
+                                }
                               },
                               child: Text(
                                 'Política de privacidad',
@@ -410,6 +456,7 @@ class LoginViewState extends ConsumerState<LoginView> {
                         ),
                       ],
                     ),
+                    const SizedBox(height: 16),
                   ],
                 ),
               ),
@@ -718,11 +765,13 @@ class LoginViewState extends ConsumerState<LoginView> {
         }
       }
     } catch (e) {
-      GlobalNavigator.showBasicAlert(
-        "Inicio de sesión con Google",
-        e.toString(),
-        "Ok",
-      );
+      if (!e.toString().contains('canceled')) {
+        GlobalNavigator.showBasicAlert(
+          "Inicio de sesión con Google",
+          "Ocurrió un error al iniciar sesión. Por favor, intenta nuevamente.",
+          "Ok",
+        );
+      }
     } finally {
       setState(() {
         _isOperationInProgress = false;
@@ -773,6 +822,7 @@ class LoginViewState extends ConsumerState<LoginView> {
   }
 
   Future<void> _addDeviceData() async {
+    final cs = Theme.of(context).colorScheme;
     final messaging = FirebaseMessaging.instance;
     final settings = await messaging.getNotificationSettings();
 
@@ -806,10 +856,7 @@ class LoginViewState extends ConsumerState<LoginView> {
                     await prefs.setBool("dontAskAgainRegisterDevice", true);
                     navigatorState.pop();
                   },
-                  child: Text(
-                    "Continuar",
-                    style: robotoStyle(600, 12, color: Colors.orange),
-                  ),
+                  child: Text("Continuar", style: robotoStyle(500, 12)),
                 ),
                 PlatformDialogAction(
                   onPressed: () async {
@@ -821,7 +868,10 @@ class LoginViewState extends ConsumerState<LoginView> {
                     await _showDeviceDialog(context, devices);
                     navigatorState.pop();
                   },
-                  child: Text("Administrar", style: robotoStyle(600, 12)),
+                  child: Text(
+                    "Administrar",
+                    style: robotoStyle(700, 12, color: cs.primary),
+                  ),
                 ),
               );
             }

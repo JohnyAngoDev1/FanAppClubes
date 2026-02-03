@@ -1,3 +1,4 @@
+import 'package:fan_app_base/global.dart';
 import 'package:fan_app_base/src/domain/models/subscription.dart';
 import 'package:fan_app_base/src/domain/models/user.dart';
 import 'package:fan_app_base/src/presentation/providers/subscriptions/subscriptions_provider.dart';
@@ -51,7 +52,9 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
           }
 
           return Padding(
-            padding: const EdgeInsets.only(bottom: 10.0),
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.of(context).viewPadding.bottom,
+            ),
             child: PageView.builder(
               controller: _pageController,
               itemCount: subscriptions.length,
@@ -108,9 +111,12 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
                           imgUrl: plan.logoUrl!,
                           imgId: plan.id,
                           removeBackground: true,
-                          imgAsset: 'assets/images/team_logo.png',
+                          imgAsset:
+                              'assets/images/${Global.clubKey}/team_logo.png',
                         )
-                      : Image.asset('assets/images/team_logo.png'),
+                      : Image.asset(
+                          'assets/images/${Global.clubKey}/team_logo.png',
+                        ),
                 ),
                 const SizedBox(height: 10),
                 Text(

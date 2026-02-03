@@ -1,4 +1,5 @@
 // theme_providers.dart
+import 'package:fan_app_base/global.dart';
 import 'package:fan_app_base/src/data/api/constants.dart';
 import 'package:fan_app_base/src/data/cache/theme/theme_cache.dart';
 import 'package:fan_app_base/src/data/repositories/theme_repository.dart';
@@ -10,9 +11,6 @@ part 'theme_providers.g.dart';
 
 @Riverpod(keepAlive: true)
 String apiBaseUrl(Ref ref) => ApiConstants.matchesFilterUrl;
-
-@Riverpod(keepAlive: true)
-String tenantId(Ref ref) => '0195133506001';
 
 @Riverpod(keepAlive: true)
 ThemeRepository themeRepository(Ref ref) =>
@@ -50,8 +48,7 @@ class ThemeController extends _$ThemeController {
 
   Future<ThemeConfig> _fetchAndCache() async {
     final repo = ref.read(themeRepositoryProvider);
-    final tenant = ref.read(tenantIdProvider);
-    final cfg = await repo.fetchTheme(tenantId: tenant);
+    final cfg = await repo.fetchTheme(tenantId: Global.clubRuc);
     await ref.read(themeCacheProvider).write(cfg);
     return cfg;
   }

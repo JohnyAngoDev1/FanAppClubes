@@ -1,4 +1,5 @@
 import 'subscription.dart';
+import 'package:fan_app_base/helpers/money_cents.dart';
 
 /// Resultado de validación para operaciones del carrito
 class ValidationResult {
@@ -12,7 +13,10 @@ class ValidationResult {
 class SubscriptionCartItem {
   final String categoriaId;
   final String categoria;
-  final double precio;
+  final int precioCents;
+
+  /// Precio en double SOLO para UI. Para cálculos usa [precioCents].
+  double get precio => doubleFromCents(precioCents);
   final String? rangoEdad;
   final bool mainCategory;
   int cantidad;
@@ -20,7 +24,7 @@ class SubscriptionCartItem {
   SubscriptionCartItem({
     required this.categoriaId,
     required this.categoria,
-    required this.precio,
+    required this.precioCents,
     this.rangoEdad,
     required this.mainCategory,
     this.cantidad = 0,
@@ -32,19 +36,23 @@ class SubscriptionCartItem {
     return SubscriptionCartItem(
       categoriaId: precioCategoria.id,
       categoria: precioCategoria.category,
-      precio: precioCategoria.price,
+      precioCents: precioCategoria.priceCents,
       rangoEdad: precioCategoria.ageRange,
       mainCategory: precioCategoria.mainCategory,
     );
   }
 
-  double get subtotal => precio * cantidad;
+  int get subtotalCents => precioCents * cantidad;
+
+  /// Subtotal en double SOLO para UI.
+  double get subtotal => doubleFromCents(subtotalCents);
 
   Map<String, dynamic> toJson() {
     return {
       'categoriaId': categoriaId,
       'categoria': categoria,
-      'precio': precio,
+      'precio_cents': precioCents,
+      'precio': decimalStringFromCents(precioCents),
       'rangoEdad': rangoEdad,
       'mainCategory': mainCategory,
       'cantidad': cantidad,
@@ -57,7 +65,10 @@ class SubscriptionIndividual {
   final String id; // ID único para cada suscripción individual
   final String categoriaId;
   final String categoria;
-  final double precio;
+  final int precioCents;
+
+  /// Precio en double SOLO para UI. Para cálculos usa [precioCents].
+  double get precio => doubleFromCents(precioCents);
   final String mainId;
   final String logic;
   final String subscriptionId;
@@ -76,7 +87,7 @@ class SubscriptionIndividual {
     required this.id,
     required this.categoriaId,
     required this.categoria,
-    required this.precio,
+    required this.precioCents,
     required this.mainId,
     required this.subscriptionId,
     this.logic = 'i',
@@ -99,7 +110,7 @@ class SubscriptionIndividual {
       id: '${precioCategoria.id}_${DateTime.now().millisecondsSinceEpoch}',
       categoriaId: precioCategoria.id,
       categoria: precioCategoria.category,
-      precio: precioCategoria.price,
+      precioCents: precioCategoria.priceCents,
       mainId: mainId,
       subscriptionId: subscriptionId,
     );
@@ -163,7 +174,8 @@ class SubscriptionIndividual {
       'document_type': documentType,
       'document_id': subscriberDocumentId,
       'cellphone': subscriberCellphone,
-      'price': precio,
+      'price_cents': precioCents,
+      'price': decimalStringFromCents(precioCents),
       'email': subscriberEmail,
       'logic': logic,
       'main': mainId,
@@ -213,8 +225,11 @@ class SubscriptionCart {
       items.fold(0, (sum, item) => sum + item.cantidad) +
       individualSubscriptions.length;
 
-  double get totalPrice =>
-      individualSubscriptions.fold(0.0, (sum, item) => sum + item.precio);
+  int get totalPriceCents =>
+      individualSubscriptions.fold(0, (sum, item) => sum + item.precioCents);
+
+  /// Total en double SOLO para UI.
+  double get totalPrice => doubleFromCents(totalPriceCents);
 
   bool get hasSelectedItems =>
       items.any((item) => item.cantidad > 0) ||
@@ -287,8 +302,9 @@ class SubscriptionCart {
   /// Obtiene la cantidad total de suscripciones por categoría (ítem cantidad + individuales)
   int obtenerCantidadTotalPorCategoria(String categoriaId) {
     final itemCount = obtenerItemPorCategoria(categoriaId)?.cantidad ?? 0;
-    final individualCount =
-        obtenerSuscripcionesPorCategoria(categoriaId).length;
+    final individualCount = obtenerSuscripcionesPorCategoria(
+      categoriaId,
+    ).length;
     return itemCount + individualCount;
   }
 
@@ -386,8 +402,9 @@ class SubscriptionCart {
       'subscriptionId': subscriptionId,
       'subscriptionName': subscriptionName,
       'items': items.map((item) => item.toJson()).toList(),
-      'individualSubscriptions':
-          individualSubscriptions.map((s) => s.toJson()).toList(),
+      'individualSubscriptions': individualSubscriptions
+          .map((s) => s.toJson())
+          .toList(),
     };
   }
 

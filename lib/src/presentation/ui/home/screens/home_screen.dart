@@ -7,9 +7,11 @@ import 'package:fan_app_base/src/presentation/providers/connectivity/connectivit
 import 'package:fan_app_base/src/presentation/ui/home/views/calendar_view.dart';
 import 'package:fan_app_base/src/presentation/ui/home/views/matches_view.dart';
 import 'package:fan_app_base/src/presentation/ui/login/views/login_view.dart';
+import 'package:fan_app_base/src/presentation/ui/settings/settings_screen.dart';
 import 'package:fan_app_base/src/presentation/widgets/global_widgets.dart';
 import 'package:fan_app_base/src/presentation/widgets/skeleton_box.dart';
 import 'package:fan_app_base/theme/app_theme.dart';
+import 'package:fan_app_base/theme/fonts.dart';
 import 'package:fan_app_base/utils/responsive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -225,6 +227,79 @@ class HomeScreenState extends ConsumerState<HomeScreen> {
                   ),
                 );
               } else {
+                // Mostrar error pero mantener acceso a configuración (ProfileView)
+                if (view == SignedView.profile) {
+                  return Scaffold(
+                    backgroundColor: AppTheme.lightModeBackground,
+                    appBar: AppBar(
+                      backgroundColor: AppTheme.lightModeBackground,
+                      actions: [
+                        IconButton(
+                          icon: const Icon(Bootstrap.gear),
+                          onPressed: () {
+                            // Crear un usuario mínimo para acceder a Settings
+                            final minimalUser = User(
+                              id: uuid,
+                              rol: 'hincha',
+                              nombres: SharedService.nombres,
+                              apellidos: SharedService.apellidos,
+                              tipoDocumento: '',
+                              numDocumento: '',
+                              celular: SharedService.celular,
+                              email: SharedService.email,
+                              tipo: 'hincha',
+                              estado: 1,
+                              facebookId: null,
+                              appleId: null,
+                              googleId: null,
+                              datosFacturacion: {},
+                              createdAt: DateTime.now(),
+                              updatedAt: DateTime.now(),
+                            );
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) =>
+                                    SettingsScreen(user: minimalUser),
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                    body: Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20.0),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              Icons.error_outline,
+                              size: 64,
+                              color: AppTheme.lightModeErrorRed,
+                            ),
+                            const SizedBox(height: 20),
+                            Text(
+                              errorMessage,
+                              textAlign: TextAlign.center,
+                              style: robotoStyle(400, 16),
+                            ),
+                            const SizedBox(height: 30),
+                            Text(
+                              'Puedes acceder a configuración usando el ícono de engranaje arriba',
+                              textAlign: TextAlign.center,
+                              style: robotoStyle(
+                                400,
+                                14,
+                                color: Colors.grey.shade600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                }
                 return Center(
                   child: Text(errorMessage, textAlign: TextAlign.center),
                 );

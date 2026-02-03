@@ -46,8 +46,8 @@ android {
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
         targetSdk = 36
-        versionCode = 4
-        versionName = "1.0.3"
+        versionCode = 90
+        versionName = "1.8.9"
         // Ship only the ABIs you need (Play will deliver per-ABI automatically for AAB)
         ndk {
             // For release, these two are usually enough
@@ -80,6 +80,22 @@ android {
     buildTypes {
         getByName("release") {
             signingConfig = signingConfigs.getByName("release")
+        }
+    }
+
+    flavorDimensions += "club"
+    productFlavors {
+        create("cuencajrs") {
+            dimension = "club"
+            // ⚠️ NO cambies applicationId aquí: se mantiene el de defaultConfig
+            // Nombre visible (sobre-escribe el label flavorizado)
+            resValue("string", "app_name", "Cuenca Jrs")
+        }
+        create("sdquito") {
+            dimension = "club"
+            // ✔ package nuevo para el segundo club
+            applicationId = "com.magdata.fanApp"
+            resValue("string", "app_name", "SDQuito")
         }
     }
 }

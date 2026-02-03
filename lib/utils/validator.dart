@@ -15,8 +15,9 @@ class Validator {
   }
 
   static Future<bool> isImageValid(List<int> rawList) async {
-    final uInt8List =
-        rawList is Uint8List ? rawList : Uint8List.fromList(rawList);
+    final uInt8List = rawList is Uint8List
+        ? rawList
+        : Uint8List.fromList(rawList);
 
     try {
       final codec = await instantiateImageCodec(uInt8List, targetWidth: 32);

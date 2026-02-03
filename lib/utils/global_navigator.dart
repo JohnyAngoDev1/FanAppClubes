@@ -17,18 +17,41 @@ class GlobalNavigator {
   ) async {
     await showDialog(
       context: navigatorKey.currentContext!,
-      builder: (context) => PlatformAlertDialog(
-        title: Text(title),
-        content: Text(message, style: const TextStyle(color: Colors.black)),
+      builder: (context) => AlertDialog(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          title,
+          style: robotoTitleMediumStyle(context, fontWeight: FontWeight.w600),
+          textAlign: TextAlign.center,
+        ),
+        contentPadding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+        content: Text(
+          message,
+          style: robotoBodySmallStyle(context, fontWeight: FontWeight.w400),
+          textAlign: TextAlign.center,
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        actionsAlignment: MainAxisAlignment.center,
         actions: [
-          PlatformDialogAction(
-            child: Text(
-              acceptText,
-              style: const TextStyle(color: Colors.black),
-            ),
+          TextButton(
             onPressed: () {
               Navigator.pop(context);
             },
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            child: Text(
+              acceptText,
+              style: robotoBodyMediumStyle(
+                context,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
         ],
       ),
@@ -83,10 +106,45 @@ class GlobalNavigator {
   ) async {
     await showDialog(
       context: navigatorKey.currentContext!,
-      builder: (context) => PlatformAlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: [acceptButton, cancelButton],
+      builder: (context) => AlertDialog(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          title,
+          style: robotoTitleMediumStyle(context, fontWeight: FontWeight.w600),
+          textAlign: TextAlign.center,
+        ),
+        contentPadding: const EdgeInsets.fromLTRB(16, 20, 16, 8),
+        content: Text(
+          message,
+          style: robotoBodySmallStyle(context, fontWeight: FontWeight.w400),
+          textAlign: TextAlign.center,
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        actionsAlignment: MainAxisAlignment.spaceEvenly,
+        actions: [
+          TextButton(
+            onPressed: cancelButton.onPressed,
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            child: cancelButton.child!,
+          ),
+          TextButton(
+            onPressed: acceptButton.onPressed,
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            child: acceptButton.child!,
+          ),
+        ],
       ),
     );
   }
@@ -98,10 +156,35 @@ class GlobalNavigator {
   ) async {
     await showDialog(
       context: navigatorKey.currentContext!,
-      builder: (context) => PlatformAlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: [acceptButton],
+      builder: (context) => AlertDialog(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          title,
+          style: robotoTitleMediumStyle(context, fontWeight: FontWeight.w600),
+          textAlign: TextAlign.center,
+        ),
+        contentPadding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
+        content: Text(
+          message,
+          style: robotoBodySmallStyle(context, fontWeight: FontWeight.w400),
+          textAlign: TextAlign.center,
+        ),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          TextButton(
+            onPressed: acceptButton.onPressed,
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            child: acceptButton.child!,
+          ),
+        ],
       ),
     );
   }

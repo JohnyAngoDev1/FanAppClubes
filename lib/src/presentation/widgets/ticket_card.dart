@@ -1,11 +1,13 @@
 import 'dart:typed_data';
 import 'package:fan_app_base/extensions/double_extensions.dart';
 import 'package:fan_app_base/extensions/string_extensions.dart';
+import 'package:fan_app_base/global.dart';
 import 'package:fan_app_base/helpers/date_handler.dart';
 import 'package:fan_app_base/helpers/hex_color.dart';
 import 'package:fan_app_base/services/share_service.dart';
 import 'package:fan_app_base/src/domain/models/match.dart' as mtc;
 import 'package:fan_app_base/src/domain/models/ticket_entry.dart';
+import 'package:fan_app_base/src/presentation/providers/configs/configs_provider.dart';
 import 'package:fan_app_base/src/presentation/widgets/predefined_image.dart';
 import 'package:fan_app_base/theme/app_theme.dart';
 import 'package:fan_app_base/theme/fonts.dart';
@@ -13,10 +15,11 @@ import 'package:fan_app_base/utils/global_navigator.dart';
 import 'package:fan_app_base/utils/responsive.dart';
 import 'package:fan_app_base/utils/ticket_utils.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pretty_qr_code/pretty_qr_code.dart';
 import 'package:screenshot/screenshot.dart';
 
-class TicketCard extends StatelessWidget {
+class TicketCard extends ConsumerWidget {
   TicketCard({
     super.key,
     required this.ticket,
@@ -39,20 +42,21 @@ class TicketCard extends StatelessWidget {
   final ScreenshotController screenshotController = ScreenshotController();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final size = MediaQuery.sizeOf(context);
     final responsive = Responsive(context);
     final mtc.Match match = ticket.match;
     final billingData = ticket.billingData;
     final user = ticket.user;
     final abonado = ticket.abonado;
+    final socialReason = ref.watch(companySocialReasonProvider);
 
     String fullName = "";
     String dni = "";
 
     if (abonado != null) {
-      fullName = '${abonado['names'] ?? ''} ${abonado['last_names'] ?? ''}';
-      dni = abonado['document_id'] ?? '';
+      fullName = billingData.fullName;
+      dni = billingData.dni;
     } else if (user != null && user is Map) {
       fullName = '${user['nombres']} ${user['apellidos']}';
       dni = user['num_documento'] ?? '';
@@ -313,7 +317,7 @@ class TicketCard extends StatelessWidget {
                       data: attendee.ticketCode!,
                       // decoration: const PrettyQrDecoration(
                       //   image: PrettyQrDecorationImage(
-                      //     image: AssetImage('assets/images/team_logo.png'),
+                      //     image: AssetImage('assets/images/${Global.clubKey}/team_logo.png'),
                       //   ),
                       // ),
                     ),
@@ -399,7 +403,7 @@ class TicketCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Sociedad Deportivo Quito.\nR.U.C.: 1712345678001',
+                    '$socialReason.\nR.U.C.: ${Global.clubRuc}',
                     textAlign: TextAlign.center,
                     style: robotoLabelSmallStyle(
                       context,

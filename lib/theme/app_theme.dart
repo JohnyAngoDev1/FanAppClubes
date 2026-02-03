@@ -8,6 +8,7 @@ class AppTheme {
   static Color lightModeSecondaryColor = hexOrRGBToColor("#C0FF00");
   static Color yellow = hexOrRGBToColor("#FFEB62");
   static Color green = hexOrRGBToColor("#CCFE51");
+  static Color lightModeGreyDivider = hexOrRGBToColor("#CAC4D0");
   static Color lightModeSuccessGreen = hexOrRGBToColor("#48B300");
   static Color lightModePrimaryAccentColor = hexOrRGBToColor("#5CC0FF");
   static Color lightModePrimaryColorLowShade = hexOrRGBToColor("#E7E7FE");

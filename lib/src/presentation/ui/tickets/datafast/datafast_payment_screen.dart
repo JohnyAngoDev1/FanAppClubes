@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:developer';
+import 'package:fan_app_base/global.dart';
 import 'package:fan_app_base/theme/fonts.dart';
 import 'package:fan_app_base/utils/money_utils.dart';
 import 'package:flutter/foundation.dart';
@@ -27,6 +29,41 @@ class DatafastPaymentScreen extends StatefulWidget {
 
 class _DatafastPaymentScreenState extends State<DatafastPaymentScreen> {
   late final WebViewControllerPlus _controller;
+  bool _resultHandled = false;
+
+  String? _unwrapJsResult(dynamic r) {
+    if (r == null) return null;
+    try {
+      if (r is num || r is bool) return r.toString();
+      if (r is String) {
+        final s = r;
+        if (s.length >= 2 &&
+            ((s.startsWith('"') && s.endsWith('"')) ||
+                (s.startsWith('\'') && s.endsWith('\'')))) {
+          try {
+            final unescaped = jsonDecode(s);
+            if (unescaped is String) return unescaped;
+            return unescaped.toString();
+          } catch (_) {
+            // fallthrough
+          }
+        }
+        return s;
+      }
+      return r.toString();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _handleResult(dynamic data) {
+    if (_resultHandled) return;
+    _resultHandled = true;
+    if (!mounted) return;
+    try {
+      Navigator.of(context).pop(data);
+    } catch (_) {}
+  }
 
   @override
   void initState() {
@@ -34,65 +71,137 @@ class _DatafastPaymentScreenState extends State<DatafastPaymentScreen> {
     final uri = Uri.https('fanapp.magdata.com.ec', '/datafast', {
       widget.serviceLabel: widget.serviceId,
       'token': widget.token,
+      'ruc': Global.clubRuc,
     });
-    if (kDebugMode) print('🔗 Loading Datafast URL: $uri');
+    if (kDebugMode) log('🔗 Loading Datafast URL: $uri');
 
     _controller = WebViewControllerPlus()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setNavigationDelegate(
         NavigationDelegate(
           onNavigationRequest: (request) {
-            final navigatorState = Navigator.of(context);
             final url = request.url;
+            if (kDebugMode) log('onNavigationRequest url: $url');
+            String frameInfo = 'unknown';
+            try {
+              final dynamic r = request as dynamic;
+              frameInfo = r.isForMainFrame?.toString() ?? 'unknown';
+            } catch (e) {
+              frameInfo = 'unknown';
+            }
+            if (kDebugMode) {
+              log('onNavigationRequest isForMainFrame: $frameInfo');
+            }
+
+            final parsed = Uri.tryParse(url);
+            if (kDebugMode) {
+              log(
+                'onNavigationRequest host: ${parsed?.host} path: ${parsed?.path}',
+              );
+            }
+
             const resultPrefix =
                 'https://api-fanapp.magdata.com.ec/pasarela/result/';
 
-            if (url.startsWith(resultPrefix)) {
+            if ((url.startsWith(resultPrefix) ||
+                    (parsed != null &&
+                        parsed.path.contains('/pasarela/result'))) &&
+                !_resultHandled) {
+              if (kDebugMode) log('result URL: $url');
               // prevent the WebView from actually navigating
               final NavigationDecision decision = NavigationDecision.prevent;
 
-              // now fetch the JSON from that URL
               http
                   .get(Uri.parse(url))
                   .then((response) {
+                    if (kDebugMode) {
+                      log('Result HTTP status: ${response.statusCode}');
+                    }
                     if (response.statusCode == 200) {
                       try {
-                        final Map<String, dynamic> data = jsonDecode(
-                          response.body,
-                        );
+                        final dynamic decodedBody = jsonDecode(response.body);
                         if (kDebugMode) {
-                          print('🔗 Fetched JSON result: $data');
+                          final bodyPreview = response.body.length > 500
+                              ? '${response.body.substring(0, 500)}...'
+                              : response.body;
+                          log('JSON result: $bodyPreview');
+                          if (decodedBody is Map) {
+                            log('JSON keys: ${decodedBody.keys.toList()}');
+                          }
                         }
-                        // pop and return the real JSON map
-                        navigatorState.pop(data);
-                      } catch (e) {
-                        if (kDebugMode) print('⚠️ JSON parse error: $e');
-                        navigatorState.pop({'error': 'invalid_json'});
+                        _handleResult(decodedBody);
+                      } catch (e, st) {
+                        if (kDebugMode) log('JSON error: $e\n$st');
+                        _handleResult({'error': 'invalid_json'});
                       }
                     } else {
                       if (kDebugMode) {
-                        print('❌ HTTP ${response.statusCode}');
+                        log('HTTP ${response.statusCode}');
                       }
-                      navigatorState.pop({
-                        'error': 'http_${response.statusCode}',
-                      });
+                      _handleResult({'error': 'http_${response.statusCode}'});
                     }
                   })
-                  .catchError((e) {
-                    if (kDebugMode) print('⚠️ Fetch failed: $e');
-                    navigatorState.pop({'error': e.toString()});
+                  .catchError((e, st) {
+                    if (kDebugMode) log('Fetch failed: $e\n$st');
+                    _handleResult({'error': e.toString()});
                   });
 
               return decision;
             }
 
+            if (kDebugMode) log('NavigationDecision: navigate for $url');
             return NavigationDecision.navigate;
           },
-          onPageFinished: (u) {
-            if (kDebugMode) print('Page loaded: $u');
+          onPageFinished: (u) async {
+            if (kDebugMode) log('Page loaded: $u');
+            try {
+              final hrefRaw = await _controller.runJavaScriptReturningResult(
+                'document.location.href',
+              );
+              final bodyRaw = await _controller.runJavaScriptReturningResult(
+                'document.body && document.body.innerText',
+              );
+              final href = _unwrapJsResult(hrefRaw);
+              final body = _unwrapJsResult(bodyRaw);
+              if (kDebugMode) {
+                log('JS document.location.href: $href');
+                if (body != null) {
+                  final preview = body.length > 1000
+                      ? '${body.substring(0, 1000)}...'
+                      : body;
+                  log('JS document.body.innerText: $preview');
+                } else {
+                  log('JS document.body.innerText: null');
+                }
+              }
+
+              if (!_resultHandled && body != null) {
+                final text = body.trim();
+                if (text.startsWith('{') || text.startsWith('[')) {
+                  try {
+                    final decoded = jsonDecode(text);
+                    if (kDebugMode) {
+                      log(
+                        'JS fallback JSON keys: ${decoded is Map ? decoded.keys.toList() : 'array'}',
+                      );
+                    }
+                    _handleResult(decoded);
+                  } catch (e, st) {
+                    if (kDebugMode) {
+                      log('JS fallback JSON parse failed: $e\n$st');
+                    }
+                    _handleResult({'error': 'invalid_json'});
+                  }
+                }
+              }
+            } catch (e, st) {
+              if (kDebugMode) log('JS fallback read failed: $e\n$st');
+            }
           },
           onWebResourceError: (err) {
-            if (kDebugMode) print('WebView error: ${err.description}');
+            if (kDebugMode) {
+              log('WebView error: ${err.description} (${err.errorCode})');
+            }
           },
         ),
       )

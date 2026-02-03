@@ -1,5 +1,5 @@
 import 'package:fan_app_base/helpers/navigator_key.dart';
-import 'package:fan_app_base/src/presentation/providers/splash/splash_image_provider.dart';
+import 'package:fan_app_base/src/presentation/providers/configs/configs_provider.dart';
 import 'package:fan_app_base/src/presentation/widgets/global_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

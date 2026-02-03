@@ -27,7 +27,11 @@ class NotificationPermissionHelper {
           color: hexOrRGBToColor("#EEEDF4"),
           borderRadius: BorderRadius.circular(50),
         ),
-        child: const Icon(Icons.notifications_active_outlined, size: 40),
+        child: Icon(
+          Icons.notifications_active_outlined,
+          size: 40,
+          color: hexOrRGBToColor('#1C1B1F'),
+        ),
       ),
       height: 300,
     );

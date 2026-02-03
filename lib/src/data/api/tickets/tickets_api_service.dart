@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:developer';
+import 'package:fan_app_base/global.dart';
 import 'package:fan_app_base/src/data/api/constants.dart';
 import 'package:fan_app_base/utils/http_utils.dart';
 import 'package:http/http.dart' as http;
@@ -83,7 +84,7 @@ class TicketsApiService {
       String uri = ApiConstants.deUnaRequestPaymentUrl;
       final url = Uri.parse(uri);
       log("url $url");
-      final body = jsonEncode({serviceLabel: serviceId});
+      final body = jsonEncode({serviceLabel: serviceId, 'ruc': Global.clubRuc});
       log("body $body");
       final client = http.Client();
       final response = await client.post(

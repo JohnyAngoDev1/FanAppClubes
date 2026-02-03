@@ -126,6 +126,15 @@ class TicketUtils {
     );
   }
 
+  /// Obtiene el número total de asistentes en un área específica
+  static int getTotalAttendeesInArea(TicketEntry ticket, String areaName) {
+    final area = ticket.areas.firstWhere(
+      (area) => area.area == areaName,
+      orElse: () => Area(area: areaName, price: 0.0, attendees: []),
+    );
+    return area.attendees.length;
+  }
+
   static double calculateAttendeeFinalPrice(
     Attendee attendee,
     TicketEntry ticket,

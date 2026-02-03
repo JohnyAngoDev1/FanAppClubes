@@ -594,15 +594,15 @@ class UserDataScreenState extends ConsumerState<UserDataScreen> {
                         ),
                       ),
                       validator: (value) {
-                        if (value == null || value.completeNumber.isEmpty) {
-                          return 'Por favor ingresa tu número de celular';
+                        if (value != null && value.completeNumber.isNotEmpty) {
+                          if (!Validator.validate(
+                            ValidatorType.phoneFormattedWithSpaces,
+                            value.completeNumber,
+                          )) {
+                            return 'Número de celular no válido';
+                          }
                         }
-                        if (!Validator.validate(
-                          ValidatorType.phoneFormattedWithSpaces,
-                          value.completeNumber,
-                        )) {
-                          return 'Número de celular no válido';
-                        }
+
                         return null;
                       },
                       flagsButtonPadding: const EdgeInsets.only(left: 10),

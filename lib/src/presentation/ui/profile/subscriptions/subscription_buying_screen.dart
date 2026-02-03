@@ -1,8 +1,11 @@
+import 'package:fan_app_base/global.dart';
+import 'package:fan_app_base/src/domain/models/cross_sell_product.dart';
 import 'package:fan_app_base/src/domain/models/subscription.dart';
 import 'package:fan_app_base/src/domain/models/subscription_cart_item.dart';
 import 'package:fan_app_base/src/domain/models/user.dart';
+import 'package:fan_app_base/src/presentation/ui/profile/subscriptions/cross_sell_catalog_screen.dart';
 import 'package:fan_app_base/src/presentation/ui/profile/subscriptions/subscriber_info_screen.dart';
-import 'package:fan_app_base/src/presentation/ui/profile/subscriptions/subscription_checkout_screen.dart';
+import 'package:fan_app_base/src/presentation/ui/profile/subscriptions/subscription_billing_data_screen.dart';
 import 'package:fan_app_base/src/presentation/widgets/global_widgets.dart';
 import 'package:fan_app_base/src/presentation/widgets/predefined_image.dart';
 import 'package:fan_app_base/src/presentation/widgets/subscription_purchase_resume.dart';
@@ -48,6 +51,7 @@ class SubscriptionBuyingScreenState
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
+    final cs = Theme.of(context).colorScheme;
 
     return PopScope(
       canPop: false,
@@ -105,7 +109,8 @@ class SubscriptionBuyingScreenState
                           imgUrl: widget.subscription.logoUrl ?? "",
                           imgId: widget.subscription.id,
                           removeBackground: true,
-                          imgAsset: 'assets/images/team_logo.png',
+                          imgAsset:
+                              'assets/images/${Global.clubKey}/team_logo.png',
                         ),
                       ),
                     ],
@@ -143,16 +148,16 @@ class SubscriptionBuyingScreenState
                                       ),
                                     ),
                                   ),
-                                  if (item.rangoEdad != null)
-                                    Text(
-                                      '(${item.rangoEdad})',
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w400,
-                                        color: AppTheme.lightModeBlack
-                                            .withValues(alpha: 0.5),
-                                      ),
-                                    ),
+                                  // if (item.rangoEdad != null)
+                                  //   Text(
+                                  //     '(${item.rangoEdad})',
+                                  //     style: TextStyle(
+                                  //       fontSize: 11,
+                                  //       fontWeight: FontWeight.w400,
+                                  //       color: AppTheme.lightModeBlack
+                                  //           .withValues(alpha: 0.5),
+                                  //     ),
+                                  //   ),
                                 ],
                               ),
                               const Spacer(),
@@ -234,62 +239,23 @@ class SubscriptionBuyingScreenState
 
                 SizedBox(
                   height: 50,
-                  width: size.width * 0.4,
-                  child: ElevatedButton.icon(
+
+                  child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      disabledBackgroundColor:
-                          (subscriptionCart.hasSelectedItems ||
-                              subscriptionCart
-                                  .individualSubscriptions
-                                  .isNotEmpty)
-                          ? AppTheme.lightModeBlue
-                          : AppTheme.lightModeGrey2,
-                      backgroundColor:
-                          (subscriptionCart.hasSelectedItems ||
-                              subscriptionCart
-                                  .individualSubscriptions
-                                  .isNotEmpty)
-                          ? AppTheme.lightModeBlue
-                          : AppTheme.lightModeGrey2,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 30,
-                        vertical: 13,
-                      ),
+                      backgroundColor: cs.primary,
+                      disabledBackgroundColor: Colors.grey.shade300,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(20),
                       ),
                     ),
-                    onPressed:
-                        (subscriptionCart.hasSelectedItems ||
-                            subscriptionCart.individualSubscriptions.isNotEmpty)
-                        ? () async {
-                            // Aquí puedes proceder con el pago
-                            await _goToPayment(context);
-                          }
+                    onPressed: subscriptionCart.hasSelectedItems
+                        ? () => widget.subscription.crossSellCatalogs.isNotEmpty
+                              ? _goToCrossSellCatalog(context)
+                              : _goToCheckoutScreen(context)
                         : null,
-                    icon: Icon(
-                      Icons.account_balance_wallet_outlined,
-                      color:
-                          (subscriptionCart.hasSelectedItems ||
-                              subscriptionCart
-                                  .individualSubscriptions
-                                  .isNotEmpty)
-                          ? AppTheme.lightModeBackground
-                          : AppTheme.lightModeGrey,
-                    ),
-                    label: Text(
-                      'Ir a pagar',
-                      style: robotoStyle(
-                        600,
-                        15,
-                        color:
-                            (subscriptionCart.hasSelectedItems ||
-                                subscriptionCart
-                                    .individualSubscriptions
-                                    .isNotEmpty)
-                            ? AppTheme.lightModeBackground
-                            : AppTheme.lightModeGrey,
-                      ),
+                    child: Text(
+                      'Guardar y continuar',
+                      style: robotoStyle(500, 16, color: Colors.white),
                     ),
                   ),
                 ),
@@ -309,7 +275,7 @@ class SubscriptionBuyingScreenState
       id: item.categoriaId,
       category: item.categoria,
       mainCategory: false, // Por defecto false
-      price: item.precio,
+      priceCents: item.precioCents,
       ageRange: item.rangoEdad,
     );
 
@@ -367,6 +333,7 @@ class SubscriptionBuyingScreenState
     Size size,
     PrecioCategoria categoria,
   ) async {
+    final cs = Theme.of(context).colorScheme;
     await showModalBottomSheet(
       context: context,
       isDismissible: false,
@@ -376,175 +343,152 @@ class SubscriptionBuyingScreenState
       builder: (context) {
         return StatefulBuilder(
           builder: (context, setStateModal) {
-            return SizedBox(
-              height: size.height * 0.4,
-              child: Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Align(
-                      alignment: Alignment.topRight,
-                      child: IconButton(
-                        icon: const Icon(Icons.close),
-                        onPressed: () {
-                          setStateModal(() {
-                            subscriberOption = null; // Reiniciar opción
-                          });
-                          Navigator.of(context).pop();
-                        },
-                      ),
-                    ),
-                    Text(
-                      '¿A quién vas a abonar?',
-                      style: robotoTitleLargeStyle(
-                        context,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    // Opción "A mí"
-                    GestureDetector(
-                      onTap: () => setStateModal(() {
-                        subscriberOption = 0;
-                      }),
-                      child: Container(
-                        padding: const EdgeInsets.all(16.0),
-                        decoration: BoxDecoration(
-                          border: subscriberOption == 0
-                              ? Border.all(
-                                  color: AppTheme.lightModeBlue,
-                                  width: 2,
-                                )
-                              : null,
-                          borderRadius: BorderRadius.circular(12),
-                          color: subscriberOption == 0
-                              ? AppTheme.lightModeBlue.withValues(alpha: 0.1)
-                              : Colors.transparent,
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).viewPadding.bottom,
+              ), // Manejar teclado si es necesario
+              child: SizedBox(
+                height: size.height * 0.4,
+                child: Padding(
+                  padding: const EdgeInsets.all(16.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Align(
+                        alignment: Alignment.topRight,
+                        child: IconButton(
+                          icon: const Icon(Icons.close),
+                          onPressed: () {
+                            setStateModal(() {
+                              subscriberOption = null; // Reiniciar opción
+                            });
+                            Navigator.of(context).pop();
+                          },
                         ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              CupertinoIcons.person_circle,
-                              color: AppTheme.lightModeBlack,
-                              size: 35,
-                            ),
-                            const SizedBox(width: 16),
-                            Text(
-                              'A mí',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: subscriberOption == 0
-                                    ? FontWeight.bold
-                                    : FontWeight.normal,
+                      ),
+                      Text(
+                        '¿A quién vas a abonar?',
+                        style: robotoTitleLargeStyle(
+                          context,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      // Opción "A mí"
+                      GestureDetector(
+                        onTap: () => setStateModal(() {
+                          subscriberOption = 0;
+                        }),
+                        child: Container(
+                          padding: const EdgeInsets.all(16.0),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(30),
+                            color: subscriberOption == 0
+                                ? cs.secondary
+                                : Colors.transparent,
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                CupertinoIcons.person_circle,
                                 color: subscriberOption == 0
-                                    ? AppTheme.lightModeBlue
-                                    : Colors.black,
+                                    ? cs.primary
+                                    : AppTheme.lightModeBlack,
+                                size: 35,
                               ),
-                            ),
-                            const Spacer(),
-                            if (subscriberOption == 0)
-                              Padding(
-                                padding: const EdgeInsets.only(left: 8.0),
-                                child: Icon(
-                                  Icons.check_circle_outlined,
-                                  color: AppTheme.lightModeBlue,
-                                  size: 30,
+                              const SizedBox(width: 16),
+                              Text(
+                                'A mí',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: subscriberOption == 0
+                                      ? FontWeight.bold
+                                      : FontWeight.normal,
+                                  color: subscriberOption == 0
+                                      ? cs.primary
+                                      : Colors.black,
                                 ),
                               ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    GestureDetector(
-                      onTap: () => setStateModal(() {
-                        subscriberOption = 1;
-                      }),
-                      child: Container(
-                        padding: const EdgeInsets.all(16.0),
-                        decoration: BoxDecoration(
-                          border: subscriberOption == 1
-                              ? Border.all(
-                                  color: AppTheme.lightModeBlue,
-                                  width: 2,
-                                )
-                              : null,
-                          borderRadius: BorderRadius.circular(12),
-                          color: subscriberOption == 1
-                              ? AppTheme.lightModeBlue.withValues(alpha: 0.1)
-                              : Colors.transparent,
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.supervised_user_circle,
-                              color: AppTheme.lightModeBlack,
-                              size: 35,
-                            ),
-                            const SizedBox(width: 16),
-                            Text(
-                              'A otra persona',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: subscriberOption == 1
-                                    ? FontWeight.bold
-                                    : FontWeight.normal,
-                                color: subscriberOption == 1
-                                    ? AppTheme.lightModeBlue
-                                    : Colors.black,
-                              ),
-                            ),
-                            const Spacer(),
-                            if (subscriberOption == 1)
-                              Padding(
-                                padding: const EdgeInsets.only(left: 8.0),
-                                child: Icon(
-                                  Icons.check_circle_outlined,
-                                  color: AppTheme.lightModeBlue,
-                                  size: 30,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const Spacer(),
-                    SizedBox(
-                      width: size.width,
-                      height: 50,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.lightModeBlue,
-                          disabledBackgroundColor: AppTheme.lightModeGrey2,
-                        ),
-                        onPressed: subscriberOption != null
-                            ? () async {
-                                Navigator.pop(context);
-
-                                if (subscriberOption == 0) {
-                                  // Para mí - usar datos del usuario actual
-                                  await _addSubscriptionForSelf(categoria);
-                                } else {
-                                  // Para otra persona - ir a pantalla de información
-                                  await _navigateToSubscriberInfo(categoria);
-                                }
-                                subscriberOption = null; // Reiniciar opción
-                              }
-                            : null,
-                        child: Text(
-                          "Continuar",
-                          style: robotoLabelLargeStyle(
-                            context,
-                            fontWeight: FontWeight.w600,
-                            color: subscriberOption != null
-                                ? AppTheme.lightModeBackground
-                                : AppTheme.lightModeGrey,
+                            ],
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 12),
+                      GestureDetector(
+                        onTap: () => setStateModal(() {
+                          subscriberOption = 1;
+                        }),
+                        child: Container(
+                          padding: const EdgeInsets.all(16.0),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(30),
+                            color: subscriberOption == 1
+                                ? cs.secondary
+                                : Colors.transparent,
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.supervised_user_circle,
+                                color: subscriberOption == 1
+                                    ? cs.primary
+                                    : AppTheme.lightModeBlack,
+                                size: 35,
+                              ),
+                              const SizedBox(width: 16),
+                              Text(
+                                'A otra persona',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: subscriberOption == 1
+                                      ? FontWeight.bold
+                                      : FontWeight.normal,
+                                  color: subscriberOption == 1
+                                      ? cs.primary
+                                      : Colors.black,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      SizedBox(
+                        width: size.width,
+                        height: 50,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: cs.primary,
+                            disabledBackgroundColor: AppTheme.lightModeGrey2,
+                          ),
+                          onPressed: subscriberOption != null
+                              ? () async {
+                                  Navigator.pop(context);
+
+                                  if (subscriberOption == 0) {
+                                    // Para mí - usar datos del usuario actual
+                                    await _addSubscriptionForSelf(categoria);
+                                  } else {
+                                    // Para otra persona - ir a pantalla de información
+                                    await _navigateToSubscriberInfo(categoria);
+                                  }
+                                  subscriberOption = null; // Reiniciar opción
+                                }
+                              : null,
+                          child: Text(
+                            "Continuar",
+                            style: robotoLabelLargeStyle(
+                              context,
+                              fontWeight: FontWeight.w600,
+                              color: subscriberOption != null
+                                  ? AppTheme.lightModeBackground
+                                  : AppTheme.lightModeGrey,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             );
@@ -703,15 +647,33 @@ class SubscriptionBuyingScreenState
     };
   }
 
-  Future<void> _goToPayment(BuildContext context) async {
+  /// Navega a la pantalla de catálogo de productos (cross-sell)
+  Future<void> _goToCrossSellCatalog(BuildContext context) async {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
 
+    // Navegar a la pantalla de merch oficial
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => CrossSellCatalogScreen(
+          subscription: widget.subscription,
+          subscriptionCart: subscriptionCart,
+        ),
+      ),
+    );
+  }
+
+  void _goToCheckoutScreen(BuildContext context) {
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+
+    // Navegar a la pantalla de datos de facturación
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => SubscriptionCheckoutScreen(
+        builder: (context) => SubscriptionBillingDataScreen(
           subscriptionCart: subscriptionCart,
           subscription: widget.subscription,
+          crossSellProducts: CrossSellCart(),
         ),
       ),
     );

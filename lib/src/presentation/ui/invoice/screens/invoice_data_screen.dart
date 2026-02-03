@@ -43,6 +43,7 @@ class InvoiceDataScreenState extends ConsumerState<InvoiceDataScreen> {
   Widget build(BuildContext context) {
     final userProvider = ref.watch(userProfileProvider);
     final size = MediaQuery.of(context).size;
+    final cs = Theme.of(context).colorScheme;
 
     return Scaffold(
       backgroundColor: AppTheme.lightModeBackground,
@@ -253,11 +254,10 @@ class InvoiceDataScreenState extends ConsumerState<InvoiceDataScreen> {
                         ),
                       ),
                       validator: (value) {
-                        if (value == null || value.isEmpty) {
-                          return 'Por favor ingresa un número de teléfono';
-                        }
-                        if (!Validator.validate(ValidatorType.phone, value)) {
-                          return 'Número de teléfono no válido';
+                        if (value != null && value.isNotEmpty) {
+                          if (!Validator.validate(ValidatorType.phone, value)) {
+                            return 'Número de teléfono no válido';
+                          }
                         }
                         return null;
                       },
@@ -268,12 +268,12 @@ class InvoiceDataScreenState extends ConsumerState<InvoiceDataScreen> {
                       height: 50,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.lightModeBlue,
+                          backgroundColor: cs.primary,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 30,
                             vertical: 10,
                           ),
-                          disabledBackgroundColor: AppTheme.lightModeBlue,
+                          disabledBackgroundColor: cs.primary,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(20),
                           ),
