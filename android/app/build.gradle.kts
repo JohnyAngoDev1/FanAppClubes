@@ -95,7 +95,9 @@ android {
             dimension = "club"
             // ✔ package nuevo para el segundo club
             applicationId = "com.magdata.fanApp"
-            resValue("string", "app_name", "SDQuito")
+            versionCode = 94
+            versionName = "1.9.3"
+            resValue("string", "app_name", "Leones FC")
         }
     }
 }

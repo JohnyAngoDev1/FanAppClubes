@@ -245,7 +245,7 @@ Future<void> main() async {
         DeviceOrientation.portraitDown,
       ]);
 
-      Global.clubRuc = '1792960959001';
+      Global.clubRuc = '0195133506002';
       Global.clubKey = 'sdquito';
       Global.packageName = 'com.magdata.fanApp';
 
